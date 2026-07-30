@@ -47,6 +47,7 @@ class PortsConfig:
     filer_grpc: int
     kestra_web: int
     kestra_api: int
+    airflow_webserver: int
     database: int
 
     @classmethod
@@ -79,5 +80,6 @@ class PortsConfig:
             filer_grpc=int(ports_data.get("filer_grpc", 18888)),
             kestra_web=int(ports_data.get("kestra_web", 8082)),
             kestra_api=int(ports_data.get("kestra_api", 8083)),
+            airflow_webserver=int(ports_data.get("airflow_webserver", 8084)),
             database=int(ports_data.get("database", 5432)),
         )

@@ -42,3 +42,6 @@ config/domains/my_entsoe_domains.yml
 
 
 infra/ansible/inventory.local.yml
+
+# Generated observability targets
+docker/observability/targets/

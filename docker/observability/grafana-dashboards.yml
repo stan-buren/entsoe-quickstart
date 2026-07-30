@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: 'ENTSOE Pipeline'
+    folder: 'ENTSOE'
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

@@ -14,17 +14,20 @@ master_grpc_port     := `uv run python -c "from entsoe_pipeline import get_ports
 volume_http_port     := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().volume_http)"`
 filer_http_port      := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().filer_http)"`
 filer_grpc_port      := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().filer_grpc)"`
-kestra_web_port      := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().kestra_web)"`
-kestra_api_port      := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().kestra_api)"`
 database_port        := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().database)"`
 s3_landing_bucket    := `uv run python -c "from entsoe_pipeline import get_buckets_config; print(get_buckets_config().s3_landing_bucket)"`
 s3_lakehouse_bucket  := `uv run python -c "from entsoe_pipeline import get_buckets_config; print(get_buckets_config().s3_lakehouse_bucket)"`
 s3_table_bucket      := `uv run python -c "from entsoe_pipeline import get_buckets_config; print(get_buckets_config().s3_table_bucket)"`
 aws_region           := `uv run python -c "from entsoe_pipeline import get_region_config; print(get_region_config().aws_region)"`
 s3_compatible_volume := `uv run python -c "from entsoe_pipeline import get_volumes_config; print(get_volumes_config().s3_compatible)"`
-kestra_url           := `uv run python -c "from entsoe_pipeline import get_urls_config; print(get_urls_config().kestra)"`
-project_root         := `uv run python -c "from entsoe_pipeline.config.paths import PROJECT_ROOT; print(PROJECT_ROOT)"`
 active_environment   := `uv run python -c "from entsoe_pipeline import get_env_config; print(get_env_config().environment_name)"`
+pipeline_logs_dir    := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.LOGS_DIR)"`
+dags_dir             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.DAGS_DIR)"`
+jobs_dir             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.JOBS_DIR)"`
+src_dir              := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.SRC_DIR)"`
+data_dir             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.DATA_DIR)"`
+config_dir           := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.CONFIG_DIR)"`
+airflow_webserver_port := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().airflow_webserver)"`
 
 
 # Export the parsed values as environment variables to the parent environment.
@@ -39,8 +42,6 @@ export MASTER_GRPC_PORT      := master_grpc_port
 export VOLUME_HTTP_PORT      := volume_http_port
 export FILER_HTTP_PORT       := filer_http_port
 export FILER_GRPC_PORT       := filer_grpc_port
-export KESTRA_WEB_PORT       := kestra_web_port
-export KESTRA_API_PORT       := kestra_api_port
 export DATABASE_PORT         := database_port
 export S3_LANDING_BUCKET     := s3_landing_bucket
 export S3_LAKEHOUSE_BUCKET   := s3_lakehouse_bucket
@@ -48,9 +49,16 @@ export S3_TABLE_BUCKET       := s3_table_bucket
 export AWS_REGION            := aws_region
 export AWS_DEFAULT_REGION    := aws_region
 export S3_COMPATIBLE_VOLUME  := s3_compatible_volume
-export KESTRA_URL            := kestra_url
+project_root         := `uv run python -c "from entsoe_pipeline.config.paths import PROJECT_ROOT; print(PROJECT_ROOT)"`
 export PROJECT_ROOT          := project_root
 export ACTIVE_ENVIRONMENT    := active_environment
+export PIPELINE_LOGS_DIR    := pipeline_logs_dir
+export DAGS_DIR             := dags_dir
+export JOBS_DIR             := jobs_dir
+export SRC_DIR              := src_dir
+export DATA_DIR             := data_dir
+export CONFIG_DIR           := config_dir
+export AIRFLOW_WEBSERVER_PORT := airflow_webserver_port
 
 
 
@@ -84,14 +92,14 @@ lakehouse-up:
     @echo "[JUST][INIT] Launching Lakehouse storage (SeaweedFS)..."
     @echo "[JUST][INIT] S3 compatible port: {{s3_compatible_port}}"
     @echo "[JUST][INIT] Iceberg Catalog port: {{iceberg_catalog_port}}"
-    docker compose --env-file .env -f docker/docker-compose.yml up -d seaweedfs
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml up -d seaweedfs
     @echo "[JUST][INIT] Lakehouse storage is up and running"
 
 # Stop only the local Lakehouse storage container
 lakehouse-down:
     @echo "[JUST][INIT] Stopping Lakehouse storage..."
-    docker compose --env-file .env -f docker/docker-compose.yml stop seaweedfs
-    docker compose --env-file .env -f docker/docker-compose.yml rm -f seaweedfs
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml stop seaweedfs
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml rm -f seaweedfs
     @echo "[JUST][INIT] Lakehouse storage stopped and container removed"
 
 # Run the readiness checks to ensure local SeaweedFS is active and writable
@@ -101,7 +109,7 @@ lakehouse-test:
 
 # Show logs for the local Lakehouse storage
 lakehouse-logs:
-    docker compose --env-file .env -f docker/docker-compose.yml logs -f seaweedfs
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml logs -f seaweedfs
 
 # Create S3 Table Bucket, regular S3 buckets, and Iceberg namespace
 lakehouse-init-buckets:
@@ -118,47 +126,22 @@ lakehouse-init-buckets:
 database-up:
     @echo "[JUST][INIT] Launching ENTSO-E Metadata database..."
     @echo "[JUST][INIT] Database port: {{database_port}}"
-    docker compose --env-file .env -f docker/docker-compose.yml up -d entsoe_postgres
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml up -d entsoe_postgres
     @echo "[JUST][INIT] Metadata database is up and running"
 
 # Stop only the local FMS metadata database container
 database-down:
     @echo "[JUST][INIT] Stopping ENTSO-E Metadata database..."
-    docker compose --env-file .env -f docker/docker-compose.yml stop entsoe_postgres
-    docker compose --env-file .env -f docker/docker-compose.yml rm -f entsoe_postgres
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml stop entsoe_postgres
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml rm -f entsoe_postgres
     @echo "[JUST][INIT] Metadata database stopped and container removed"
 
 # Show logs for the local FMS metadata database
 database-logs:
-    docker compose --env-file .env -f docker/docker-compose.yml logs -f entsoe_postgres
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml logs -f entsoe_postgres
 
 
 # =============================================================================
-# 4. KESTRA ORCHESTRATION INFRASTRUCTURE (Docker Compose)
-# =============================================================================
-
-# Start only Kestra and its metadata database in the background
-kestra-up:
-    @echo "[JUST][INIT] Launching Kestra orchestration..."
-    @echo "[JUST][INIT] Kestra Web UI port: {{kestra_web_port}}"
-    @echo "[JUST][INIT] Kestra API port: {{kestra_api_port}}"
-    docker compose --env-file .env -f docker/docker-compose.yml up -d kestra_postgres kestra
-    @echo "[JUST][INIT] Kestra orchestration services are up and running"
-
-# Stop and remove Kestra orchestration containers
-kestra-down:
-    @echo "[JUST][INIT] Stopping Kestra orchestration..."
-    docker compose --env-file .env -f docker/docker-compose.yml stop kestra_postgres kestra
-    docker compose --env-file .env -f docker/docker-compose.yml rm -f kestra_postgres kestra
-    @echo "[JUST][INIT] Kestra orchestration services stopped and containers removed"
-
-# Show logs for Kestra orchestration services
-kestra-logs:
-    docker compose --env-file .env -f docker/docker-compose.yml logs -f kestra_postgres kestra
-
-
-# =============================================================================
-# 5. GENERAL INFRASTRUCTURE MANAGEMENT (Docker Compose)
 # =============================================================================
 
 # Start all local infrastructure services (SeaweedFS + Kestra + Postgres)
@@ -166,21 +149,19 @@ infra-up:
     @echo "[JUST][INIT] Launching all infrastructure services..."
     @echo "[JUST][INIT] S3 compatible port: {{s3_compatible_port}}"
     @echo "[JUST][INIT] Iceberg Catalog port: {{iceberg_catalog_port}}"
-    @echo "[JUST][INIT] Kestra Web UI port: {{kestra_web_port}}"
-    @echo "[JUST][INIT] Kestra API port: {{kestra_api_port}}"
     @echo "[JUST][INIT] Database port: {{database_port}}"
-    docker compose --env-file .env -f docker/docker-compose.yml up -d
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml up -d
     @echo "[JUST][INIT] All infrastructure services are up and running"
 
 # Stop and tear down all local infrastructure containers
 infra-down:
     @echo "[JUST][INIT] Tearing down all infrastructure services..."
-    docker compose --env-file .env -f docker/docker-compose.yml down
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml down
     @echo "[JUST][INIT] All infrastructure services stopped"
 
 # Show logs for all running infrastructure containers
 infra-logs:
-    docker compose --env-file .env -f docker/docker-compose.yml logs -f
+    docker compose --env-file .env -f docker/lakehouse/docker-compose.yml logs -f
 
 
 # =============================================================================
@@ -388,13 +369,69 @@ generate-schemas:
 
 # Deploy configs and start the Spark cluster
 cluster-start:
-    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/playbook.yml
+    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml
 
 # Stop the Spark cluster (workers will disconnect automatically)
 cluster-stop:
-    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/playbook.yml --tags stop
+    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml --tags stop
 
 # Restart the Spark cluster
 cluster-restart:
-    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/playbook.yml --tags restart
+    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml --tags restart
+
+
+# =============================================================================
+# 16. OBSERVABILITY STACK (Loki + Promtail + Grafana)
+# =============================================================================
+
+# Start observability stack for pipeline monitoring
+observability-up: prometheus-targets
+    @echo "[JUST][OBSERVABILITY] Generating Prometheus targets from hosts.yml..."
+    @echo "[JUST][OBSERVABILITY] Starting Loki + Prometheus + Promtail + Grafana..."
+    @echo "[JUST][OBSERVABILITY] Logs directory: {{pipeline_logs_dir}}"
+    docker compose --env-file .env -f docker/observability/docker-compose.yml up -d
+    @echo "[JUST][OBSERVABILITY] Grafana: http://localhost:3001 (anonymous)"
+    @echo "[JUST][OBSERVABILITY] Prometheus: http://localhost:9090"
+    @echo "[JUST][OBSERVABILITY] Loki: http://localhost:3100"
+
+# Stop observability stack
+observability-down:
+    @echo "[JUST][OBSERVABILITY] Stopping observability stack..."
+    docker compose --env-file .env -f docker/observability/docker-compose.yml down
+
+# Show logs from observability stack
+observability-logs:
+    docker compose --env-file .env -f docker/observability/docker-compose.yml logs -f
+
+# Generate Prometheus file_sd targets from SSOT hosts.yml
+prometheus-targets:
+    @echo "[JUST][OBSERVABILITY] Generating Prometheus targets from hosts.yml..."
+    @mkdir -p docker/observability/targets
+    uv run python infra/ansible/scripts/export_prometheus_targets.py > docker/observability/targets/nodes.json
+    @echo "[JUST][OBSERVABILITY] Targets written to docker/observability/targets/nodes.json"
+
+# Deploy Node Exporter on all machines via Ansible
+node-exporter-deploy:
+    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/node-exporter.yml
+
+# =============================================================================
+# 17. AIRFLOW ORCHESTRATION
+# =============================================================================
+
+# Start Apache Airflow (scheduler + webserver + postgres)
+airflow-up:
+    @echo "[JUST][AIRFLOW] Starting Apache Airflow..."
+    @echo "[JUST][AIRFLOW] Web UI: http://localhost:{{airflow_webserver_port}}"
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml up -d --build
+    @echo "[JUST][AIRFLOW] Airflow is initializing (this may take 30-60s)..."
+    @echo "[JUST][AIRFLOW] Run 'just airflow-logs' to monitor startup"
+
+# Stop Airflow orchestration
+airflow-down:
+    @echo "[JUST][AIRFLOW] Stopping Airflow..."
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml down
+
+# Show logs from Airflow services
+airflow-logs:
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml logs -f
 

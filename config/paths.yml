@@ -8,6 +8,9 @@
 SRC_DIR: "src"
 TESTS_DIR: "tests"
 DATA_DIR: ".data"
+LOGS_DIR: ".data/logs"
+DAGS_DIR: "dags"
+JOBS_DIR: "jobs"
 MANUAL_DATA_DIR: ".data/manual_added_data"
 ENV_FILE: ".env"
 

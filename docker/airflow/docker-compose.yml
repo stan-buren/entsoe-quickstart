@@ -1,0 +1,66 @@
+services:
+  airflow-postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql
+    restart: unless-stopped
+
+  airflow-scheduler:
+    build:
+      context: ../..
+      dockerfile: docker/airflow/Dockerfile
+    depends_on:
+      - airflow-postgres
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "stan-buren:ADMIN"
+      PROJECT_ROOT: /opt/airflow
+    volumes:
+      - ${DAGS_DIR}:/opt/airflow/dags:ro
+      - ${JOBS_DIR}:/opt/airflow/jobs:ro
+      - ${SRC_DIR}:/opt/airflow/src:ro
+      - ${PROJECT_ROOT}/config:/opt/airflow/config:ro
+      - ${CONFIG_DIR}:/opt/airflow/config_env:ro
+      - ${PIPELINE_LOGS_DIR}:/opt/airflow/.data/logs
+      - ${DATA_DIR}:/opt/airflow/.data
+      - ${PROJECT_ROOT}/.env:/opt/airflow/.env:ro
+    command: airflow scheduler
+    restart: unless-stopped
+
+  airflow-webserver:
+    build:
+      context: ../..
+      dockerfile: docker/airflow/Dockerfile
+    depends_on:
+      - airflow-postgres
+      - airflow-scheduler
+    ports:
+      - "${AIRFLOW_WEBSERVER_PORT:-8084}:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "stan-buren:ADMIN"
+      PROJECT_ROOT: /opt/airflow
+    volumes:
+      - ${DAGS_DIR}:/opt/airflow/dags:ro
+      - ${JOBS_DIR}:/opt/airflow/jobs:ro
+      - ${SRC_DIR}:/opt/airflow/src:ro
+      - ${PROJECT_ROOT}/config:/opt/airflow/config:ro
+      - ${CONFIG_DIR}:/opt/airflow/config_env:ro
+      - ${PIPELINE_LOGS_DIR}:/opt/airflow/.data/logs
+      - ${DATA_DIR}:/opt/airflow/.data
+      - ${PROJECT_ROOT}/.env:/opt/airflow/.env:ro
+    command: airflow api-server
+    restart: unless-stopped
+
+volumes:
+  airflow_postgres_data:

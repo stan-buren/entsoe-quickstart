@@ -166,6 +166,8 @@ def ingest_overview_metadata() -> None:
                 )
 
     # Save drift detection outputs using paths SSOT
+    from entsoe_pipeline.config.paths import ACTIVE_FMS_METADATA_DIR
+
     undocumented_file = ACTIVE_FMS_METADATA_DIR / "undocumented_folders.yml"
     unseen_file = ACTIVE_FMS_METADATA_DIR / "unseen_publications.yml"
 

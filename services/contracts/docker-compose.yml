@@ -1,0 +1,17 @@
+services:
+  contracts-site:
+    image: contracts-site:latest
+    container_name: contracts-site
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.contracts.rule=Host(`contracts.stan-buren.ru`)"
+      - "traefik.http.routers.contracts.entrypoints=websecure"
+      - "traefik.http.routers.contracts.tls.certresolver=letsencrypt"
+      - "traefik.http.services.contracts.loadbalancer.server.port=8000"
+    restart: unless-stopped
+
+networks:
+  proxy:
+    external: true

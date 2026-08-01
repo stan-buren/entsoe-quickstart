@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENTSO-E Data Contracts — PROD TP_export</title>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --border: #30363d;
+  --text: #c9d1d9; --text2: #8b949e; --green: #3fb950;
+  --red: #f85149; --yellow: #d2991d; --blue: #58a6ff;
+  --orange: #d2991d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); }
+header { background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+header h1 { font-size: 20px; color: var(--green); }
+header .stats { font-size: 12px; color: var(--text2); }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border);
+  background: var(--bg2); padding: 0 24px; }
+.tab { padding: 10px 20px; cursor: pointer; border: none; background: none;
+  color: var(--text2); font-size: 14px; border-bottom: 2px solid transparent; }
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.tab-content { display: none; padding: 24px; }
+.tab-content.active { display: block; }
+.filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.filters select, .filters input { background: var(--bg2); color: var(--text);
+  border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+.filters input { width: 240px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+  font-weight: 600; }
+.badge-green { background: #1a3a1a; color: var(--green); }
+.badge-red { background: #3a1a1a; color: var(--red); }
+.badge-blue { background: #1a2a3a; color: var(--blue); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { color: var(--text2); font-weight: 600; white-space: nowrap; position: sticky; top: 0;
+  background: var(--bg); }
+tr:hover { background: var(--bg2); }
+.monster td { color: var(--red); }
+.monster td:first-child::before { content: "👹 "; }
+.pub-card { display: none; background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 20px; margin: 16px 0; }
+.pub-card h3 { color: var(--green); margin-bottom: 8px; }
+.pub-card .meta { color: var(--text2); font-size: 12px; margin-bottom: 12px; }
+.pub-card .col-name { color: var(--blue); font-weight: 600; }
+.pub-card .col-type { color: var(--yellow); font-size: 11px; }
+.back { color: var(--blue); cursor: pointer; font-size: 13px; margin-bottom: 12px; display: inline-block; }
+.size-bar { display: inline-block; height: 14px; background: var(--green); border-radius: 3px;
+  vertical-align: middle; margin-right: 6px; }
+.domain-section { margin-bottom: 8px; width: 100%; }
+.domain-header { color: var(--text); font-size: 16px; padding: 10px 0;
+  border-bottom: 1px solid var(--border); user-select: none; }
+.er-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 16px; margin-bottom: 16px; width: 100%; }
+.er-table h3 { color: var(--blue); margin-bottom: 8px; }
+.er-table .desc { color: var(--text2); font-size: 12px; margin-bottom: 12px; }
+.er-col { display: flex; gap: 12px; padding: 4px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
+.er-col .pk { color: var(--yellow); }
+.er-col .fk { color: var(--blue); }
+.er-col .type { color: var(--text2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ENTSO-E Data Contracts</h1>
+  <span class="stats">PROD · TP_export · {{ total_pubs }} publications · 8 domains</span>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('contracts')">Data Contracts</button>
+  <button class="tab" onclick="showTab('schema')">DB Schema</button>
+</div>
+
+<!-- ═══════════════ TAB 1: Data Contracts ═══════════════ -->
+<div id="tab-contracts" class="tab-content active">
+  <div class="filters">
+    <input type="text" id="search-input" placeholder="Filter publications…" oninput="filter()" style="width: 300px;">
+    <span style="color: var(--text2); font-size: 13px; padding-top: 6px;">
+      Showing <span id="filter-count">all</span> publications
+    </span>
+  </div>
+
+  <div class="domain-section">
+    <h2 class="domain-header">  {% for domain, pubs in domain_pubs.items() %}
+  <div class="domain-section">
+    <h2 class="domain-header">
+      {{ domain }}
+      <span style="font-size: 12px; color: var(--text2); font-weight: normal;">
+        {{ domain_totals[domain].count }} publications ·
+        {{ "{:,}".format(domain_totals[domain].files) }} files ·
+        {% set smb = domain_totals[domain].size_mb %}
+        {% if smb > 1000000 %}{{ "%.2f TB"|format(smb / 1024 / 1024) }}{% elif smb > 1000 %}{{ "%.1f GB"|format(smb / 1024) }}{% else %}{{ "%.0f MB"|format(smb) }}{% endif %}
+      </span>
+    </h2>
+    <table class="pub-table">
+      <tbody>
+        {% for p in pubs %}
+        <tr class="{% if p._size_mb > 100000 %}monster{% endif %} pub-row"
+            onclick="showPub('{{ p._id }}')" style="cursor: pointer;"
+            data-domain="{{ domain }}">
+          <td style="width: 52%;">{{ p.name }}</td>
+          <td style="width: 6%;"><span class="badge badge-blue">{{ p._version }}</span></td>
+          <td style="width: 6%;">{{ p.columns | length }}</td>
+          <td style="width: 14%;">{{ "{:,}".format(p._files) }}</td>
+          <td style="width: 22%;">
+            {% if p._size_mb > 1000000 %}
+              <span style="color: var(--red);">{{ "%.1f TB"|format(p._size_mb / 1024 / 1024) }}</span>
+            {% elif p._size_mb > 1000 %}
+              {{ "%.1f GB"|format(p._size_mb / 1024) }}
+            {% else %}
+              {{ "%.0f MB"|format(p._size_mb) }}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody></table>
+
+    {% for p in pubs %}
+    <div class="pub-card" id="pub-{{ p._id }}">
+      <span class="back" onclick="event.stopPropagation(); hidePub('{{ p._id }}')">← Back</span>
+      <h3>{{ p.name }}</h3>
+      <div class="meta">
+        {{ "{:,}".format(p._files) }} files ·
+        {% if p._size_mb > 1000000 %}
+          <span style="color: var(--red);">{{ "%.1f TB"|format(p._size_mb / 1024 / 1024) }}</span>
+        {% else %}
+          {{ "%.1f GB"|format(p._size_mb / 1024) }}
+        {% endif %}
+        {% if p.zendesk_url %}· <a href="{{ p.zendesk_url }}" style="color: var(--blue);" target="_blank">Zendesk docs ↗</a>{% endif %}
+      </div>
+      <table>
+        <thead><tr>
+          <th>CSV Name</th><th>DB Name</th><th>Type</th><th>Required</th>
+          <th>Format</th><th>Example</th><th>Description</th>
+        </tr></thead>
+        <tbody>
+          {% for c in build_columns(p) %}
+          <tr>
+            <td><span class="col-name">{{ c.csv_name }}</span></td>
+            <td><code style="font-size:12px;">{{ c.db_name }}</code></td>
+            <td><span class="col-type">{{ c.type }}</span></td>
+            <td>{% if c.required %}✅{% endif %}</td>
+            <td style="font-size:11px; color: var(--text2);">{{ c.get('format', '') }}</td>
+            <td style="font-size:11px; color: var(--text2);">{{ c._example_short }}</td>
+            <td style="font-size:12px; color: var(--text2);">{{ c.get('description', '')[:120] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ═══════════════ TAB 2: DB Schema ═══════════════ -->
+<div id="tab-schema" class="tab-content">
+  {% for table_name, table in db_tables.items() %}
+  <div class="er-table">
+    <h3>{{ table_name }}</h3>
+    <div class="desc">{{ table.description[:300] }}</div>
+    {% for col_name, col in table.columns.items() %}
+    <div class="er-col">
+      <span style="min-width: 200px; font-weight: 600;">
+        {% if col.get('primary_key') %}<span class="pk">🔑 </span>{% endif %}
+        {% if col.get('foreign_key') %}<span class="fk">→ {{ col.foreign_key }}</span>{% endif %}
+        {{ col_name }}
+      </span>
+      <span class="type">{{ col.type }}</span>
+      <span style="color: var(--text2); flex: 1;">{{ col.get('description', '')[:150] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<script>
+function showTab(tab) {
+  var i, tabs, contents;
+  tabs = document.querySelectorAll('.tab');
+  contents = document.querySelectorAll('.tab-content');
+  for (i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  for (i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  if (tab === 'contracts') tabs[0].classList.add('active');
+  else tabs[tabs.length - 1].classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function filter() {
+  var s = document.getElementById('search-input').value.toLowerCase();
+  var rows = document.querySelectorAll('.pub-row'), shown = 0;
+  rows.forEach(function(r) {
+    var ok = !s || r.textContent.toLowerCase().indexOf(s) !== -1;
+    r.style.display = ok ? 'table-row' : 'none';
+    if (ok) shown++;
+  });
+  document.querySelectorAll('.domain-section').forEach(function(sec) {
+    var vis = sec.querySelectorAll('.pub-row:not([style*="display: none"])').length;
+    var h = sec.querySelector('.domain-header'), t = sec.querySelector('.pub-table');
+    if (h) h.style.display = vis ? '' : 'none';
+    if (t) t.style.display = vis ? '' : 'none';
+  });
+  document.getElementById('filter-count').textContent = s ? shown : 'all';
+}
+</script>
+</body>
+</html>

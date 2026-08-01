@@ -21,6 +21,7 @@ and structured catalog persistence into the PostgreSQL database.
 from __future__ import annotations
 
 import logging
+import re
 
 from typing import TYPE_CHECKING
 
@@ -46,6 +47,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 logger = logging.getLogger("entsoe_pipeline.fms_metadata.core.legacy")
+
+_MONTH_PATTERN = re.compile(r"(\d{4}_\d{2})")
 
 
 def ingest_legacy_metadata(
@@ -125,7 +128,11 @@ def ingest_legacy_metadata(
     fms_folders = metadata.tables["fms_folders"]
     fms_files = metadata.tables["fms_files"]
 
-    all_env_file_details = []
+    total_files = 0
+    total_original_bytes = 0
+    total_compressed_bytes = 0
+    min_month: str | None = None
+    max_month: str | None = None
 
     # Fetch root raw items once to catalog root-level files.
     root_files_by_name = fetch_root_files_mapping(
@@ -156,7 +163,17 @@ def ingest_legacy_metadata(
             folder, files, root_dir="TP_Legacy_Publications"
         )
         folder_path = folder_meta["folder_path"]
-        all_env_file_details.extend(files)
+
+        total_files += len(files)
+        total_original_bytes += sum(f["sizes"]["original"]["bytes"] for f in files)
+        total_compressed_bytes += sum(f["sizes"]["compressed"]["bytes"] for f in files)
+        for f in files:
+            if match := _MONTH_PATTERN.search(f["name"]):
+                month = match.group(1)
+                if min_month is None or month < min_month:
+                    min_month = month
+                if max_month is None or month > max_month:
+                    max_month = month
 
         # Upsert folder metadata and bulk sync associated file details.
         save_crawled_folder_metadata(
@@ -175,7 +192,11 @@ def ingest_legacy_metadata(
         logger_instance=logger,
         env=env,
         domain_name=archive_name,
-        all_env_file_details=all_env_file_details,
+        file_count=total_files,
+        original_bytes=total_original_bytes,
+        compressed_bytes=total_compressed_bytes,
+        min_month=min_month,
+        max_month=max_month,
         api_requests=api_counter[0],
         title="LEGACY COMPARISON SUMMARY",
     )

@@ -7,6 +7,7 @@
 # =============================================================================
 SRC_DIR: "src"
 TESTS_DIR: "tests"
+CONFIG_ROOT_DIR: "config"
 DATA_DIR: ".data"
 LOGS_DIR: ".data/logs"
 DAGS_DIR: "dags"
@@ -40,23 +41,22 @@ REFRESH_FMS_METADATA_PY: "jobs/refresh_fms_metadata.py"
 # =============================================================================
 CONFIG_DIR: "config_env"
 CONFIG_EXAMPLE_DIR: "config_env_example"
-MY_ENTSOE_DOMAINS_ENV_YML: "config_env/my_entsoe_domains.yml"
 LAKEHOUSE_ENV_YML: "config_env/lakehouse.yml"
 
 # =============================================================================
 # 4. FMS REMOTE CRAWLER METADATA CATALOGS
 # =============================================================================
-FMS_METADATA_DIR: "fms_metadata"
+FMS_METADATA_DIR: ".data/fms_metadata"
 FMS_CORE_DIR: "src/entsoe_pipeline/fms_metadata/core"
 FMS_INGESTION_DIR: "src/entsoe_pipeline/fms_metadata/ingestion"
 FMS_UTILS_DIR: "src/entsoe_pipeline/fms_metadata/utils"
 
-OVERVIEW_YML: "fms_metadata/overview.yml"
-EXPORT_LOG_YML: "fms_metadata/export_log.yml"
-PHYSICAL_CATALOG_DIR: "fms_metadata/physical_catalog"
-BUSINESS_CONTEXT_CATALOG_YML: "fms_metadata/business_context_catalog/entsoe_domains_overview_detailed.yml"
+OVERVIEW_YML: ".data/fms_metadata/overview.yml"
+EXPORT_LOG_YML: ".data/fms_metadata/export_log.yml"
+PHYSICAL_CATALOG_DIR: ".data/fms_metadata/physical_catalog"
+BUSINESS_CONTEXT_CATALOG_YML: ".data/fms_metadata/business_context_catalog/entsoe_domains_overview_detailed.yml"
 BUSINESS_CONTEXT_TEMPLATE_YML: "config/entsoe_domains_overview_detailed_template.yml"
-SIZES_DIR: "fms_metadata/sizes"
+SIZES_DIR: ".data/fms_metadata/sizes"
 
 # =============================================================================
 # 4A. ACTIVE FMS METADATA CATALOGS (PRODUCTION RUNTIME)
@@ -68,13 +68,7 @@ ACTIVE_SIZES_DIR: ".data/fms_metadata/sizes"
 # =============================================================================
 # 5. DOMAINS INGESTION SCHEMAS & DICTIONARIES
 # =============================================================================
-ENTSOE_POPULAR_DOMAINS_YML: "config/entsoe_popular_domains.yml"
-MY_ENTSOE_DOMAINS_DEFAULT_YML: "config/domains/my_entsoe_domains_default.yml"
-MY_ENTSOE_DOMAINS_CUSTOM_YML: "config/domains/my_entsoe_domains_custom.yml"
-MY_ENTSOE_DOMAINS_CUSTOM_EXTENDED_YML: "config/domains/my_entsoe_domains_custom_extended.yml"
-MY_ENTSOE_DOMAINS_CUSTOM_DIR: "config/domains/custom"
-MY_ENTSOE_DOMAINS_DEFAULT_TEMPLATE_YML: "config/domains/default/my_entsoe_default.yml"
-MY_ENTSOE_DOMAINS_EXAMPLES_DIR: "config/domains/examples"
+MY_ENTSOE_DOMAINS_CONFIG_DIR: "config/my_entsoe_domains"
 
 # =============================================================================
 # 6. S3 LANDING & SILVER LAKEHOUSE REGISTRIES
@@ -92,6 +86,13 @@ FMS_REPORT_PATH: "docs/reports/fms_metadata_report.md"
 
 ADR_DIR: "docs/adr"
 ADR_TEMPLATE_PATH: "docs/adr/template/ADR_TEMPLATE.md"
+POSTMORTEM_DIR: "docs/postmortem"
+POSTMORTEM_TEMPLATE_PATH: "docs/postmortem/template/POSTMORTEM_TEMPLATE.md"
 
 PROPOSALS_DIR: "docs/proposals"
 PROPOSAL_TEMPLATE_PATH: "docs/proposals/template/PROPOSAL_TEMPLATE.md"
+
+# =============================================================================
+# 8. DELTA ANALYSIS STATE (RUNTIME ARTIFACTS)
+# =============================================================================
+DIRTY_FOLDERS_DIR: ".data/dirty_folders"

@@ -21,8 +21,6 @@ parsing filenames representation ranges.
 
 from __future__ import annotations
 
-import re
-
 from typing import Any
 
 import yaml
@@ -168,24 +166,3 @@ def get_legacy_archive_folders(archive_name: str, env_name: str) -> list[str]:
 
     return sorted(set(matched_folders))
 
-
-def parse_months_range(files: list[dict[str, Any]]) -> str:
-    """Parses file names to find the oldest and newest months represented.
-
-    Matches patterns like 'YYYY_MM' within filenames, sorts them, and formats
-    the overall range.
-
-    Args:
-        files: List of file dictionaries containing file names.
-
-    Returns:
-        str: Represented date range (e.g., '2015_12 to 2026_12').
-    """
-    pattern = re.compile(r"(\d{4}_\d{2})")
-    months = [match.group(1) for f in files if (match := pattern.search(f["name"]))]
-
-    if not months:
-        return "Unknown"
-
-    months.sort()
-    return f"{months[0]} to {months[-1]}"

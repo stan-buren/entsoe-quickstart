@@ -1,0 +1,154 @@
+# ENTSO-E Active Domains Configuration
+# =====================================================================
+# Define which ENTSO-E publication domains and their folders to download.
+# Uncomment and modify the domains and folders you want to ingest.
+#
+# Format:
+#   environments:
+#     <ENV>:
+#       <Domain>:
+#         - <PublicationFolder>
+#
+# Publication folders can also specify sub-folders:
+#       <Domain>:
+#         <PublicationFolder>:
+#           - <subfolder>
+#           - <subfolder>
+#
+# To disable a specific folder, comment it out or set it to false.
+# To enable a whole domain, set it to true instead of listing folders.
+#
+# Reference: fms_metadata/overview.yml (all available publications)
+# Sizes:      fms_metadata/sizes/ (storage footprint per publication)
+# Docs:       fms_metadata/business_context_catalog/ (domain definitions)
+# =====================================================================
+
+environments:
+  PROD:
+    # ── Load ──────────────────────────────────────────────────────────
+    # Load:
+    #   - ActualTotalLoad_6.1.A_r3
+    #   - DayAheadTotalLoadForecast_6.1.B_r3
+    #   - TotalLoadForecast_6.1.C_D_E_r3
+    #   - YearAheadForecastMargin_8.1_r3
+
+    # ── Generation ────────────────────────────────────────────────────
+    # Generation:
+    #   - ActualGenerationOutputPerGenerationUnit_16.1.A_r3
+    #   - AggregatedFillingRateOfWaterReservoirsAndHydroStoragePlants_16.1.D_r3
+    #   - AggregatedGenerationPerType_16.1.B_C_r3
+    #   - DayAheadAggregatedGeneration_14.1.C_r3
+    #   - GenerationForecastsForWindAndSolar_14.1.D_r3
+    #   - InstalledGenerationCapacityAggregated_14.1.A_r3
+    #   - InstalledGenerationCapacityPerProductionUnit_14.1.B_r3
+    #   - ProductionAndGenerationUnits_r3
+    #   - TransmissionAssets_r3
+    #   - TransmissionAssets_r3.1
+
+    # ── Transmission ──────────────────────────────────────────────────
+    # Transmission:
+    #   - CommercialSchedulesNetPositions_12.1.F_r3
+    #   - CommercialSchedulesNetPositions_12.1.F_r3.1
+    #   - CommercialSchedules_12.1.F_r3
+    #   - CommercialSchedules_12.1.F_r3.1
+    #   - CostsOfCongestionManagement_13.1.C_r3
+    #   - Countertrading_13.1.B_r3.1
+    #   - CrossBorderCapacityForDCLinksRampingRestrictions_11.3_r3
+    #   - CrossBorderCapacityForDcLinksIntradayTransferLimits_11.3_r3
+    #   - ExpansionAndDismantlingProjectsReport_9.1_r3
+    #   - ExpansionAndDismantlingProjects_9.1_r3
+    #   - ForecastedTransferCapacities_11.1_r3
+    #   - ForecastedTransferCapacities_11.1_r3.1
+    #   - PhysicalFlows_12.1.G_r3
+    #   - RedispatchingCrossBorder_13.1.A_r3.1
+    #   - RedispatchingInternal_13.1.A_r3.1
+    #   - RedispatchingInternal_13.1.A_r3.2
+    #   - YearlyReportAboutCritialNetworkElementsLimitingOfferedCapacities_11.4_r3
+
+    # ── Market ────────────────────────────────────────────────────────
+    # Market:
+    #   - AuctionRevenue_12.1.A_r3
+    #   - EnergyPrices_12.1.D_r3
+    #   - EnergyPrices_12.1.D_r3.1
+    #   - FlowBasedAllocationsCongestionIncome_12.1.E_r3
+    #   - ImplicitAllocationsCongestionIncome_12.1.E_r3
+    #   - ImplicitAllocationsNetPositions_12.1.E_r3
+    #   - ImplicitAllocationsNetPositions_12.1.E_r3.1
+    #   - OfferedTransferCapacitiesContinuousEvolution_11.1_r3
+    #   - OfferedTransferCapacitiesContinuousEvolution_11.1_r3.1
+    #   - OfferedTransferCapacitiesContinuous_11.1_r3
+    #   - OfferedTransferCapacitiesContinuous_11.1_r3.1
+    #   - OfferedTransferCapacitiesExplicit_11.1_r3
+    #   - OfferedTransferCapacitiesExplicit_11.1_r3.1
+    #   - OfferedTransferCapacitiesImplicit_11.1_r3
+    #   - OfferedTransferCapacitiesImplicit_11.1_r3.1
+    #   - TotalCapacityAlreadyAllocated_12.1.C_r3
+    #   - TotalCapacityNominated_12.1.B_r3
+    #   - TransferCapacitiesAllocatedWithThirdCountries_12.1.H_r3
+    #   - UseOfTransferCapacity_12.1.A_r3
+
+    # ── Balancing ─────────────────────────────────────────────────────
+    # Balancing:
+    #  - ActualCapacitiesAndOutlookOnFrequencyRestorationReserveAndReplacementReserve_SOGL_188.3_188.4_189.2_189.3_r3
+    #  - AggregatedBalancingEnergyBids_12.3.E_r3
+    #  - Algorithm_12.3.K_r3
+    #  - AmountAndPricesPaidOfBalancingReservesUnderContract_17.1.B_C_r3
+    #  - AmountAndPricesPaidOfBalancingReservesUnderContract_17.1.B_C_r3.1
+    #  - ApprovedMethodologies_12.3.J_r3
+    #  - BalancingBorderCapacityLimitations_IFs_4.3_4.4_r3
+    #  - BalancingEnergyBidsArchives_12.3.B_C_r3
+    #  - BalancingEnergyBids_12.3.B_C_r3
+    #  - ChangesToBidAvailabilityArchives_IFs_mFRR9.9_aFRR9.6_9.8_r3
+    #  - ChangesToBidAvailability_IFs_mFRR9.9_aFRR9.6_9.8_r3
+    #  - CommonAnnualReport_12.3.L_r3
+    #  - CrossBorderMarginalPriceForAfrrCs_IF_aFRR3.16_r3
+    #  - CrossBorderMarginalPriceForAfrrCs_IF_aFRR3.16_r3.1
+    #  - CrossZonalBalancingCapacity_12.3.H_12.3.I_r3
+    #  - CurrentBalancingState_12.3.A_r3
+    #  - ElasticDemands_IFs_mFRR3.4_aFRR3.4_r3
+    #  - ExchangedReserveCapacity_SOGL_190.3_r3
+    #  - FinancialExpensesAndIncomeForBalancing_17.1.I_r3
+    #  - FrequencyContainmentReserveAmountAndShares_SOGL_187.2_r3
+    #  - FrequencyContainmentReserveAmountAndShares_SOGL_187.2_r3.1
+    #  - ImbalancePrices_17.1.G_r3
+    #  - ImbalancePrices_17.1.G_r3.1
+    #  - InformationOnConversionIntoStandardProducts_12.3.D_r3
+    #  - NettedAndExchangedVolumesAfrr_IFs_aFRR3.16_r3
+    #  - NettedAndExchangedVolumesAfrr_IFs_aFRR3.16_r3.1
+    #  - NettedAndExchangedVolumesPerBorder_IFs_IN3.10_mFRR3.17_r3
+    #  - NettedAndExchangedVolumesPerBorder_IFs_IN3.10_mFRR3.17_r3.1
+    #  - NettedAndExchangedVolumes_IFs_IN3.10_mFRR3.17_r3
+    #  - NettedAndExchangedVolumes_IFs_IN3.10_mFRR3.17_r3.1
+    #  - PermanentAllocationLimitations_IFs_4.5_r3
+    #  - PricesOfActivatedBalancingEnergy_17.1.F_r3
+    #  - ProcuredBalancingCapacity_12.3.F_r3
+    #  - ProcuredBalancingCapacity_12.3.F_r3.1
+    #  - TermsAndConditions_12.3.G_r3
+    #  - TotalImbalanceVolumes_17.1.H_r3
+    #  - TotalImbalanceVolumes_17.1.H_r3.1
+
+    # ── Outages ───────────────────────────────────────────────────────
+    # Outages:
+    #   - Fallbacks_IF_IN7.2_mFRR3.11_aFRR3.10_r3
+    #   - UnavailabilityInTheTransmissionGrid_10.1.A_B_r3
+    #   - UnavailabilityOfConsumptionUnits_7.1.A_B_r3
+    #   - UnavailabilityOfOffshoreGrid_10.1.C_r3
+    #   - UnavailabilityOfProductionAndGenerationUnits_15.1.A_B_C_D_r3
+
+    # ── Operations ────────────────────────────────────────────────────
+    # Operations:
+    #   - OperationalAgreementsOfLoadFrequencyControlBlocks_SOGL_184.3_r3
+    #   - OperationalAgreementsOfSynchronousAreas_SOGL_184.2_r3
+    #   - ResultsOfTheCriteriaApplicationProcess_SOGL_185.4_r3
+
+    # ── OtherMarketInformation ────────────────────────────────────────
+    # OtherMarketInformation:
+    #   - Export_log_r3.csv
+    #   - Export_oce_log_r3.csv
+    #   - OtherMarketInformation_r3.1
+
+    # ── Legacy Publications (commented out by default) ────────────────
+    # TP_Legacy_Publications:
+    #   - BalanceManagementCsv_R1
+    #   - TotalLoadCsv_r1
+    #   - ImbalancePricesArchives_17.1.G_r3

@@ -22,7 +22,7 @@ import logging
 from pathlib import Path
 
 from entsoe_pipeline import (
-    SIZES_DIR,
+    ACTIVE_SIZES_DIR,
     setup_logging,
 )
 from entsoe_pipeline.fms_metadata.core import compile_sizes_report
@@ -44,7 +44,7 @@ def ingest_iop_tp_export_sizes(
     """
     del physical_catalog_dir
     logger.info("Ingesting raw data sizes for: IOP active domains (TP_export)...")
-    output_path = (sizes_dir or SIZES_DIR) / "iop_tp_export.yml"
+    output_path = (sizes_dir or ACTIVE_SIZES_DIR) / "iop_tp_export.yml"
 
     report = compile_sizes_report(env_name="iop", root_dir="TP_export")
 
@@ -70,7 +70,7 @@ def ingest_iop_tp_legacy_publications_sizes(
     logger.info(
         "Ingesting raw data sizes for: IOP legacy domains (TP_Legacy_Publications)..."
     )
-    output_path = (sizes_dir or SIZES_DIR) / "iop_tp_legacy_publications.yml"
+    output_path = (sizes_dir or ACTIVE_SIZES_DIR) / "iop_tp_legacy_publications.yml"
 
     report = compile_sizes_report(env_name="iop", root_dir="TP_Legacy_Publications")
 
@@ -94,7 +94,7 @@ def ingest_prod_tp_export_sizes(
     """
     del physical_catalog_dir
     logger.info("Ingesting raw data sizes for: PROD active domains (TP_export)...")
-    output_path = (sizes_dir or SIZES_DIR) / "prod_tp_export.yml"
+    output_path = (sizes_dir or ACTIVE_SIZES_DIR) / "prod_tp_export.yml"
 
     report = compile_sizes_report(env_name="prod", root_dir="TP_export")
 
@@ -120,7 +120,7 @@ def ingest_prod_tp_legacy_publications_sizes(
     logger.info(
         "Ingesting raw data sizes for: PROD legacy domains (TP_Legacy_Publications)..."
     )
-    output_path = (sizes_dir or SIZES_DIR) / "prod_tp_legacy_publications.yml"
+    output_path = (sizes_dir or ACTIVE_SIZES_DIR) / "prod_tp_legacy_publications.yml"
 
     report = compile_sizes_report(env_name="prod", root_dir="TP_Legacy_Publications")
 

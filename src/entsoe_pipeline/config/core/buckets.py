@@ -62,5 +62,7 @@ class BucketsConfig:
                 bucket_data.get("s3_lakehouse_bucket", "lakehouse")
             ),
             s3_table_bucket=str(bucket_data.get("s3_table_bucket", "lakehouse-tables")),
-            s3_pipeline_logs_bucket=str(bucket_data.get("s3_pipeline_logs_bucket", "pipeline-logs")),
+            s3_pipeline_logs_bucket=str(
+                bucket_data.get("s3_pipeline_logs_bucket", "pipeline-logs")
+            ),
         )

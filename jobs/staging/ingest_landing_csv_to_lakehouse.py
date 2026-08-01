@@ -57,7 +57,6 @@ def main() -> None:
         pending_domains = get_incremental_files_to_ingest()
         if not pending_domains:
             logger.info("No files pending integration. Lakehouse is up to date.")
-            print('::{"outputs": {"processed": 0, "failed": 0}}::')
             logger.info("=== LAKEHOUSE INGESTION JOB COMPLETED SUCCESSFULLY ===")
             return
 
@@ -154,11 +153,6 @@ def main() -> None:
                 skipped=total_failed,
             )
 
-        # 4. Generate structured Kestra payload outcome metrics
-        print(
-            f'::{{"outputs": {{"processed": {total_processed}, '
-            f'"failed": {total_failed}}}}}::'
-        )
         logger.info("=== LAKEHOUSE INGESTION JOB COMPLETED SUCCESSFULLY ===")
 
     except Exception as e:

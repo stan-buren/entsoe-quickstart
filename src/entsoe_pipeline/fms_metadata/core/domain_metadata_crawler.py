@@ -21,6 +21,7 @@ persistence into the PostgreSQL database for specific data domains (e.g. Load).
 from __future__ import annotations
 
 import logging
+import re
 
 from typing import TYPE_CHECKING
 
@@ -45,6 +46,8 @@ if TYPE_CHECKING:
 
 # Setup scoped logger strictly to our package namespace to prevent polluting root.
 logger = logging.getLogger("entsoe_pipeline.fms_metadata.core.domain_metadata_crawler")
+
+_MONTH_PATTERN = re.compile(r"(\d{4}_\d{2})")
 
 
 def ingest_domain_metadata(
@@ -104,7 +107,11 @@ def ingest_domain_metadata(
     fms_folders = metadata.tables["fms_folders"]
     fms_files = metadata.tables["fms_files"]
 
-    all_env_file_details = []
+    total_files = 0
+    total_original_bytes = 0
+    total_compressed_bytes = 0
+    min_month: str | None = None
+    max_month: str | None = None
 
     # Fetch root raw items once to dynamically catalog root-level files (like CSVs).
     root_files_by_name = fetch_root_files_mapping(
@@ -129,7 +136,17 @@ def ingest_domain_metadata(
         # Aggregate physical stats dynamically via aggregates compiler.
         folder_meta = compile_folder_metadata(folder, files)
         folder_path = folder_meta["folder_path"]
-        all_env_file_details.extend(files)
+
+        total_files += len(files)
+        total_original_bytes += sum(f["sizes"]["original"]["bytes"] for f in files)
+        total_compressed_bytes += sum(f["sizes"]["compressed"]["bytes"] for f in files)
+        for f in files:
+            if match := _MONTH_PATTERN.search(f["name"]):
+                month = match.group(1)
+                if min_month is None or month < min_month:
+                    min_month = month
+                if max_month is None or month > max_month:
+                    max_month = month
 
         # Upsert folder metadata and bulk sync associated file details.
         save_crawled_folder_metadata(
@@ -148,7 +165,11 @@ def ingest_domain_metadata(
         logger_instance=logger,
         env=env,
         domain_name=domain_name,
-        all_env_file_details=all_env_file_details,
+        file_count=total_files,
+        original_bytes=total_original_bytes,
+        compressed_bytes=total_compressed_bytes,
+        min_month=min_month,
+        max_month=max_month,
         api_requests=api_counter[0],
         title="ENVIRONMENT COMPARISON SUMMARY",
     )

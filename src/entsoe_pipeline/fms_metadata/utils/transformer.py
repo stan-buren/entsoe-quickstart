@@ -23,7 +23,6 @@ from __future__ import annotations
 from typing import Any
 
 from entsoe_pipeline.api import calculate_idempotency_hash
-from entsoe_pipeline.fms_metadata.utils.overview_parser import parse_months_range
 
 
 def format_file_sizes(bytes_count: int) -> dict[str, Any]:
@@ -110,29 +109,37 @@ def compile_folder_metadata(
 
 def compile_env_stats(
     env: str,
-    all_env_files: list[dict[str, Any]],
+    file_count: int,
+    original_bytes: int,
+    compressed_bytes: int,
+    min_month: str | None,
+    max_month: str | None,
     api_requests_count: int,
 ) -> dict[str, Any]:
     """Compiles high-level environmental crawling stats for summaries.
 
     Args:
         env: The platform identifier ('IOP' or 'PROD').
-        all_env_files: Collated list of all mapped files in the environment.
+        file_count: Total number of files crawled.
+        original_bytes: Sum of original (uncompressed) bytes across all files.
+        compressed_bytes: Sum of compressed bytes across all files.
+        min_month: Earliest YYYY_MM found in filenames, or None.
+        max_month: Latest YYYY_MM found in filenames, or None.
         api_requests_count: Total FMS API requests triggered.
 
     Returns:
         Dict[str, Any]: Flat stats metadata dictionary.
     """
-    total_original_bytes = sum(f["sizes"]["original"]["bytes"] for f in all_env_files)
-    total_compressed_bytes = sum(
-        f["sizes"]["compressed"]["bytes"] for f in all_env_files
-    )
+    if min_month and max_month:
+        date_range = f"{min_month} to {max_month}"
+    else:
+        date_range = "Unknown"
 
     return {
         "env": env,
-        "file_count": len(all_env_files),
-        "original_mb": round(total_original_bytes / (1024 * 1024), 2),
-        "compressed_mb": round(total_compressed_bytes / (1024 * 1024), 2),
-        "date_range": parse_months_range(all_env_files),
+        "file_count": file_count,
+        "original_mb": round(original_bytes / (1024 * 1024), 2),
+        "compressed_mb": round(compressed_bytes / (1024 * 1024), 2),
+        "date_range": date_range,
         "api_requests": api_requests_count,
     }

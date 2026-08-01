@@ -139,7 +139,11 @@ def finalize_crawl_session(
     logger_instance: Any,
     env: str,
     domain_name: str,
-    all_env_file_details: list[dict[str, Any]],
+    file_count: int,
+    original_bytes: int,
+    compressed_bytes: int,
+    min_month: str | None,
+    max_month: str | None,
     api_requests: int,
     title: str = "ENVIRONMENT COMPARISON SUMMARY",
 ) -> None:
@@ -149,11 +153,18 @@ def finalize_crawl_session(
         logger_instance: Logger instance to print statements to.
         env: Active environment target.
         domain_name: Crawled domain name or archive name.
-        all_env_file_details: Combined parsed details of crawled files.
+        file_count: Total number of files crawled.
+        original_bytes: Sum of original (uncompressed) bytes across all files.
+        compressed_bytes: Sum of compressed bytes across all files.
+        min_month: Earliest YYYY_MM found in filenames, or None.
+        max_month: Latest YYYY_MM found in filenames, or None.
         api_requests: Total count of FMS API operations.
         title: Visual report header identifier.
     """
-    stats = compile_env_stats(env, all_env_file_details, api_requests)
+    stats = compile_env_stats(
+        env, file_count, original_bytes, compressed_bytes,
+        min_month, max_month, api_requests,
+    )
 
     logger_instance.info("=" * 60)
     logger_instance.info("             %s        ", title.upper())

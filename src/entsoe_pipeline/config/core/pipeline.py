@@ -45,7 +45,6 @@ from entsoe_pipeline.config.core.ports import PortsConfig
 from entsoe_pipeline.config.core.region import RegionConfig
 from entsoe_pipeline.config.core.urls import UrlsConfig
 from entsoe_pipeline.config.core.volumes import VolumesConfig
-from entsoe_pipeline.logger.core.warning import CustomConfig
 
 
 @dataclass(frozen=True)
@@ -93,7 +92,6 @@ class PipelineConfig:
     hosts: HostsConfig
     volumes: VolumesConfig
     urls: UrlsConfig
-    custom: CustomConfig
     lakehouse: LakehouseConfig
 
     @classmethod
@@ -206,7 +204,6 @@ class PipelineConfig:
         hosts = HostsConfig._from_yaml()
         volumes = VolumesConfig._from_yaml()
         urls = UrlsConfig._from_yaml()
-        custom = CustomConfig._from_yaml()
         lakehouse = LakehouseConfig._from_yaml()
 
         return cls(
@@ -219,6 +216,5 @@ class PipelineConfig:
             hosts=hosts,
             volumes=volumes,
             urls=urls,
-            custom=custom,
             lakehouse=lakehouse,
         )

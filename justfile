@@ -26,7 +26,9 @@ dags_dir             := `uv run python -c "from entsoe_pipeline.config import pa
 jobs_dir             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.JOBS_DIR)"`
 src_dir              := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.SRC_DIR)"`
 data_dir             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.DATA_DIR)"`
+env_file             := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.ENV_FILE)"`
 config_dir           := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.CONFIG_DIR)"`
+config_root_dir      := `uv run python -c "from entsoe_pipeline.config import paths; print(paths.CONFIG_ROOT_DIR)"`
 airflow_webserver_port := `uv run python -c "from entsoe_pipeline import get_ports_config; print(get_ports_config().airflow_webserver)"`
 
 
@@ -57,7 +59,9 @@ export DAGS_DIR             := dags_dir
 export JOBS_DIR             := jobs_dir
 export SRC_DIR              := src_dir
 export DATA_DIR             := data_dir
+export ENV_FILE             := env_file
 export CONFIG_DIR           := config_dir
+export CONFIG_ROOT_DIR      := config_root_dir
 export AIRFLOW_WEBSERVER_PORT := airflow_webserver_port
 
 
@@ -418,20 +422,24 @@ node-exporter-deploy:
 # 17. AIRFLOW ORCHESTRATION
 # =============================================================================
 
-# Start Apache Airflow (scheduler + webserver + postgres)
 airflow-up:
-    @echo "[JUST][AIRFLOW] Starting Apache Airflow..."
+    @echo "[JUST][AIRFLOW] Starting Apache Airflow (8 services)..."
     @echo "[JUST][AIRFLOW] Web UI: http://localhost:{{airflow_webserver_port}}"
     docker compose --env-file .env -f docker/airflow/docker-compose.yml up -d --build
-    @echo "[JUST][AIRFLOW] Airflow is initializing (this may take 30-60s)..."
-    @echo "[JUST][AIRFLOW] Run 'just airflow-logs' to monitor startup"
+    @echo "[JUST][AIRFLOW] Waiting for services to become healthy..."
+    @echo "[JUST][AIRFLOW] Run 'just airflow-logs' to monitor"
 
-# Stop Airflow orchestration
 airflow-down:
-    @echo "[JUST][AIRFLOW] Stopping Airflow..."
-    docker compose --env-file .env -f docker/airflow/docker-compose.yml down
+    @echo "[JUST][AIRFLOW] Stopping Airflow and cleaning up volumes..."
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml down --volumes
 
-# Show logs from Airflow services
 airflow-logs:
-    docker compose --env-file .env -f docker/airflow/docker-compose.yml logs -f
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml logs -f --tail=50
+
+airflow-reset:
+    @echo "[JUST][AIRFLOW] Full reset — down, nuke volumes, recreate..."
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml down --volumes --remove-orphans
+    docker volume prune -f
+    @echo "[JUST][AIRFLOW] Restarting..."
+    docker compose --env-file .env -f docker/airflow/docker-compose.yml up -d --build
 

@@ -1,6 +1,7 @@
 services:
   loki:
     image: grafana/loki:latest
+    restart: unless-stopped
     ports:
       - "3100:3100"
     volumes:
@@ -10,6 +11,7 @@ services:
 
   promtail:
     image: grafana/promtail:latest
+    restart: unless-stopped
     volumes:
       - ./promtail-config.yml:/etc/promtail/config.yml:ro
       - ${PIPELINE_LOGS_DIR}:/var/log/pipeline:ro
@@ -17,6 +19,7 @@ services:
 
   prometheus:
     image: prom/prometheus:latest
+    restart: unless-stopped
     ports:
       - "9090:9090"
     volumes:
@@ -29,6 +32,7 @@ services:
 
   grafana:
     image: grafana/grafana:latest
+    restart: unless-stopped
     ports:
       - "${GRAFANA_OBSERVABILITY_PORT:-3001}:3000"
     environment:

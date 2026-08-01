@@ -12,10 +12,13 @@ Type=forking
 User={{ ansible_user }}
 Environment=SPARK_HOME=/opt/spark
 Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+Environment=SPARK_LOCAL_IP={{ ansible_host }}
 
 ExecStart=/opt/spark/sbin/start-connect-server.sh \
   --master spark://{{ _cfg.spark_master_host }}:{{ _cfg.spark_master_port }} \
   --packages {{ spark_packages | join(',') }} \
+  --conf spark.driver.host={{ ansible_host }} \
+  --conf spark.driver.bindAddress={{ ansible_host }} \
   --conf spark.connect.grpc.binding.host={{ ansible_host }} \
   --conf spark.connect.grpc.binding.port={{ _cfg.spark_connect_port }} \
   --conf spark.sql.extensions={{ iceberg_extensions }} \

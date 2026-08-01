@@ -371,8 +371,9 @@ generate-schemas:
 # 15. SPARK CLUSTER MANAGEMENT (Ansible)
 # =============================================================================
 
-# Deploy configs and start the Spark cluster
-cluster-start:
+# Deploy spark-defaults.conf to ALL workers + start spark-connect on ASUS.
+# Idempotent — safe to run at any time.
+cluster-deploy:
     ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml
 
 # Stop the Spark cluster (workers will disconnect automatically)
@@ -382,6 +383,10 @@ cluster-stop:
 # Restart the Spark cluster
 cluster-restart:
     ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml --tags restart
+
+# Deploy configs only (no service restart) — for quick config fixes
+cluster-config:
+    ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml --tags deploy
 
 
 # =============================================================================

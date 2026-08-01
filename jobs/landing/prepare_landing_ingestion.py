@@ -80,7 +80,7 @@ def main() -> None:
 
             envs_to_prepare = []
             for env_name in environments:
-                from entsoe_pipeline.io.core.config_parser import extract_active_folders
+                from entsoe_pipeline.io.core.config_parser import extract_active_folders, extract_legacy_folders
 
                 if extract_active_folders(env_name, domains_data):
                     envs_to_prepare.append(env_name)
@@ -107,6 +107,8 @@ def main() -> None:
             )
 
             for env in envs_to_prepare:
+                from entsoe_pipeline.io.core.config_parser import extract_legacy_folders
+
                 logger.info("=== Preparing metadata for environment: %s ===", env)
                 env_key = next(
                     (k for k in environments if k.upper() == env.upper()), None
@@ -115,36 +117,18 @@ def main() -> None:
                     continue
 
                 env_config = environments[env_key]
-                active_folders_by_domain: dict[str, list[str]] = {}
-                active_legacy_folders: list[str] = []
 
-                root_dirs = env_config.get("root_directories", [])
-                for root_dir in root_dirs:
-                    root_name = root_dir.get("name", "")
-                    if root_name == "TP_export":
-                        domains_dict = root_dir.get("domains", {})
-                        for dom_name, dom_val in domains_dict.items():
-                            folders = []
-                            if isinstance(dom_val, dict):
-                                for sub_key, sub_val in dom_val.items():
-                                    if sub_val is True or (
-                                        isinstance(sub_val, list) and len(sub_val) > 0
-                                    ):
-                                        folders.append(sub_key)
-                            elif (
-                                dom_val is True
-                                or (isinstance(dom_val, list) and len(dom_val) > 0)
-                            ) and isinstance(dom_val, list):
-                                folders.extend(dom_val)
-                            if folders:
-                                active_folders_by_domain[dom_name] = folders
-                    elif root_name == "TP_Legacy_Publications":
-                        folders_dict = root_dir.get("folders", {})
-                        for fold_key, fold_val in folders_dict.items():
-                            if fold_val is True or (
-                                isinstance(fold_val, list) and len(fold_val) > 0
-                            ):
-                                active_legacy_folders.append(fold_key)
+                # Parse flat domain contract: Domain → [folders]
+                active_folders_by_domain: dict[str, list[str]] = {}
+                for domain, folders in env_config.items():
+                    if domain == "Legacy":
+                        continue
+                    if isinstance(folders, list):
+                        active_folders_by_domain[domain] = folders
+                    elif folders is True:
+                        active_folders_by_domain[domain] = []  # all folders
+
+                active_legacy_folders = extract_legacy_folders(env, domains_data)
 
                 logger.info(
                     "[%s] Resolved active domains & folders: %s",

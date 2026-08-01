@@ -68,8 +68,8 @@ environments:
     # ── Market ────────────────────────────────────────────────────────
     Market:
     #   - AuctionRevenue_12.1.A_r3
-    #   - EnergyPrices_12.1.D_r3
-      - EnergyPrices_12.1.D_r3.1
+      - EnergyPrices_12.1.D_r3
+    #   - EnergyPrices_12.1.D_r3.1
     #   - FlowBasedAllocationsCongestionIncome_12.1.E_r3
     #   - ImplicitAllocationsCongestionIncome_12.1.E_r3
     #   - ImplicitAllocationsNetPositions_12.1.E_r3

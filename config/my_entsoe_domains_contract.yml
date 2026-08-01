@@ -1,0 +1,31 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Active ENTSO-E Domains Contract — SSOT
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# Defines which ENTSO-E publication domains and folders are active for
+# download into the SeaweedFS S3 landing zone.
+#
+# FORMAT:
+#   environments:
+#     <ENV>:              # IOP or PROD
+#       <Domain>:          # Must match entsoe_domains_classifier.yml
+#         - <Folder>       # Must match overview.yml
+#         - <Folder>
+#       ...
+#       Legacy:            # Special domain → TP_Legacy_Publications root
+#         - <LegacyFolder>
+#
+# CONSUMERS:
+#   - generate_my_entsoe_domains() → .data/my_entsoe_domains.yml
+#   - extract_active_folders()     → io/core/config_parser.py
+#   - prepare_landing_ingestion    → jobs/landing/
+#   - ingest_my_entsoe_domains     → jobs/landing/
+#   - sync_active_domains()        → io/sync.py
+#
+# USER TEMPLATE:
+#   config/my_entsoe_domains/domains.yml
+# ═══════════════════════════════════════════════════════════════════════════
+
+environments:
+  PROD: {}
+  IOP: {}

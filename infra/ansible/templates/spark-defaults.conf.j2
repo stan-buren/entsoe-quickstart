@@ -2,10 +2,20 @@
 # Apache Spark default configuration
 # Values from Python SSOT (config_env/*.yml + .env) via export_config.py
 
-# Iceberg extensions (static, must be set at cluster startup)
+# -- Worker resource limits (set per-host via host_vars) --
+# HP: 6 cores / 7 GB  →  3 executors × 2 GB (2 cores each)
+# Dell: 4 cores / 5 GB → 2 executors × 2 GB (2 cores each)
+spark.worker.cores                          {{ spark_worker_cores }}
+spark.worker.memory                         {{ spark_worker_memory }}
+
+# -- Executor sizing (applied cluster-wide) --
+spark.executor.cores                        2
+spark.executor.memory                       2g
+
+# -- Iceberg extensions --
 spark.sql.extensions                        {{ iceberg_extensions }}
 
-# S3A filesystem configuration
+# -- S3A filesystem (SeaweedFS local LakeHouse) --
 spark.hadoop.fs.s3a.access.key              {{ _cfg.s3_access_key }}
 spark.hadoop.fs.s3a.secret.key              {{ _cfg.s3_secret_key }}
 spark.hadoop.fs.s3a.endpoint                {{ _cfg.seaweedfs_host }}:{{ _cfg.s3_port }}

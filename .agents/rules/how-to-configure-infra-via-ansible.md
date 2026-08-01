@@ -182,3 +182,59 @@ just airflow-deploy
 | Dell | 192.168.0.210 | Storage (media services, backup) |
 
 Registry: `asus:5000` (from HP), `localhost:5000` (from ASUS).
+
+## Spark Cluster Diagnostics (2026-08-01)
+
+### Symptom: staging job hangs at "Reading CSV path(s) into Spark DataFrame"
+
+Chain of responsibility:
+
+```
+Python (HP) → Spark Connect gRPC (ASUS) → Master (ASUS) → Worker (HP/Dell)
+```
+
+**Diagnostic checklist (in order):**
+
+| Step | Command | What to check |
+|---|---|---|
+| 1. Spark Connect alive? | `nc -zv 192.168.0.131 15002` | Should succeed |
+| 2. Master alive? | `curl http://192.168.0.131:8080/json/` | `status: ALIVE` |
+| 3. Workers alive? | Same as above, `workers[]` array | Both HP and Dell should be `ALIVE` |
+| 4. S3 reachable from workers? | `curl http://192.168.0.93:8333` from each worker | Should respond (even with 403/405 — just needs connectivity) |
+| 5. **Workers have S3 config?** | `cat /opt/spark/conf/spark-defaults.conf` on each worker | Must contain `spark.hadoop.fs.s3a.*` AND `spark.sql.extensions` |
+
+### Root cause pattern
+
+Spark Connect server on ASUS has S3 config in its `--conf` flags.  But **workers do NOT inherit configuration from Spark Connect** — they read only `<SPARK_HOME>/conf/spark-defaults.conf`.  If that file is missing or incomplete, tasks that touch S3 (or Iceberg) will hang silently — no error, no timeout.
+
+### Required spark-defaults.conf on EVERY worker
+
+```properties
+spark.sql.extensions                        org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+
+# SeaweedFS S3 (local LakeHouse)
+spark.hadoop.fs.s3a.access.key              <from .env>
+spark.hadoop.fs.s3a.secret.key              <from .env>
+spark.hadoop.fs.s3a.endpoint                192.168.0.93:8333
+spark.hadoop.fs.s3a.path.style.access       true
+spark.hadoop.fs.s3a.connection.ssl.enabled  false
+spark.hadoop.fs.s3a.aws.credentials.provider org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+spark.hadoop.fs.s3a.endpoint.region         us-east-1
+```
+
+### Ansible coverage
+
+`infra/ansible/spark.yml` deploys `spark-defaults.conf` only to the `compute` group (currently just ASUS).  HP and Dell workers also need this file.  Either:
+- Add HP and Dell to `compute` group in `inventory.local.yml`, OR
+- Manually ensure `spark-defaults.conf` is present on HP and Dell after network changes.
+
+### Worker service
+
+Workers use `spark-worker.service` (manual, not Ansible-managed).  Command line:
+
+```
+ExecStart=/opt/spark/sbin/start-worker.sh spark://192.168.0.131:7077
+```
+
+Do NOT add `--conf` flags to this command — `start-worker.sh` does not accept them.
+All configuration goes in `spark-defaults.conf`.

@@ -23,8 +23,8 @@ endpoints into the SeaweedFS S3 landing zone.
 
 from datetime import datetime, timedelta
 
-from airflow import DAG
 from airflow.providers.standard.operators.bash import BashOperator
+from airflow.sdk import DAG
 
 default_args = {
     "owner": "stan-buren",

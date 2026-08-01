@@ -5,7 +5,7 @@ Four-phase pipeline:
 1. **prepare**      — preflight checks + regenerate ``overview.yml``
 2. **analyze_delta** — download FMS log CSVs ONCE per env, find dirty
                       folders, write to ``.data/dirty_folders/<env>.json``
-3. **crawl**        — 18 lightweight parallel tasks (one per domain×env).
+3. **crawl**        — 18 lightweight parallel tasks (one per domain env).
                       Each reads the JSON, crawls only its dirty leaves.
                       **No pandas, no log download, no fetchall().**
 4. **finalize**     — rebuild global catalog sizes and reports

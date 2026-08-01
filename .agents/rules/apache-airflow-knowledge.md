@@ -1,7 +1,7 @@
 # Apache Airflow — Knowledge Base
 
-> Last updated: 2026-07-31 after researching official Airflow 3.x docs.
-> Based on: official docker-compose, howto docs, Common AI Provider blog post.
+> Last updated: 2026-08-01 after debugging DAG parse failures, logging architecture, and permissions.
+> Based on: official Airflow 3.x docs, hands-on debugging of `refresh_fms_metadata` DAG.
 
 ## Architecture: Airflow 3.x
 
@@ -376,3 +376,194 @@ The minimal changes to fix our setup:
 7. Create `.env` file with `AIRFLOW_USERNAME`, `AIRFLOW_PASSWORD`, JWT secret
 8. Make `airflow-init` handle DB migration + user creation
 9. Replace `command: airflow scheduler` with multi-command containers (api-server, scheduler, dag-processor, worker, triggerer)
+
+## Debugging DAG Parse Failures (2026-08-01)
+
+### When a DAG doesn't appear in UI
+
+**Step 1 — Check import errors:**
+```bash
+docker exec airflow-airflow-api-server-1 airflow dags list-import-errors
+```
+Returns `No data found` if all DAG files parse cleanly.
+
+**Step 2 — Check dag-processor logs:**
+```bash
+docker logs airflow-airflow-dag-processor-1 --tail 50
+```
+Look for the DAG file in the processing stats table.  If it's missing,
+the file can't be parsed at all.
+
+**Step 3 — Check scheduler logs for task scheduling:**
+```bash
+docker logs airflow-airflow-scheduler-1 --tail 200 | grep "refresh_fms_metadata"
+```
+
+**Step 4 — Check file permissions:**
+```bash
+ls -la dags/refresh_fms_metadata.py
+```
+Airflow container runs as `uid=50000`.  The DAG file MUST have `chmod 644`
+(world-readable).  `chmod 600` → PermissionError → DAG silently skipped.
+
+### Common causes of invisible DAGs
+
+| Cause | Symptom | Fix |
+|---|---|---|
+| Wrong permission (600) | File not in dag-processor stats | `chmod 644 dags/*.py` |
+| Python syntax error | DAG not in list, no import error shown | `python3 -c "exec(open('dags/x.py').read())"` |
+| Wrong Airflow import | `ImportError` in scheduler logs | Use `from airflow.sdk import DAG` (Airflow 3.x) |
+| DAG paused by default | DAG in list but not running | `airflow dags unpause <dag_id>` |
+
+## DAG Writing: Airflow 3.x Patterns (2026-08-01)
+
+### Correct imports
+
+```python
+# Airflow 3.x — official import
+from airflow.sdk import DAG
+
+# Operators
+from airflow.providers.standard.operators.bash import BashOperator
+
+# List-to-list dependencies
+from airflow.sdk import cross_downstream
+```
+
+### Jinja templates in BashOperator
+
+```python
+# These work inside bash_command:
+"{{ dag_run.run_id }}"          # unique per DAG execution
+"{{ dag.dag_id }}"              # DAG name
+"{{ task.task_id }}"            # current task ID
+"{{ execution_date }}"          # logical date
+"{{ ts }}"                       # timestamp
+```
+
+⚠️ `{{ run_id }}` (without `dag_run.`) does NOT work in Airflow 3.x.
+Use `{{ dag_run.run_id }}`.
+
+### List-to-list dependencies
+
+```python
+# WRONG — not supported by Airflow
+crawl_tasks >> finalize
+
+# RIGHT — manual loop
+for c in crawl_tasks:
+    c >> finalize
+
+# ALSO RIGHT — cross_downstream (pairs list1[i] → list2[i])
+from airflow.sdk import cross_downstream
+cross_downstream(analyze_tasks, crawl_tasks)
+```
+
+### New DAGs are paused by default
+
+```bash
+airflow dags unpause refresh_fms_metadata
+```
+
+## Logging Architecture (2026-08-01)
+
+### Airflow's built-in task log structure
+
+Airflow automatically writes task logs to:
+```
+{AIRFLOW_HOME}/logs/
+  dag_id={dag_id}/
+    run_id={run_id}/
+      task_id={task_id}/
+        attempt={try_number}.log
+```
+
+This is handled by `FileTaskHandler` — no configuration needed.
+
+### Airflow env vars for task context
+
+Every task has these env vars set automatically:
+
+| Env var | Example value |
+|---|---|
+| `AIRFLOW_CTX_DAG_ID` | `refresh_fms_metadata` |
+| `AIRFLOW_CTX_DAG_RUN_ID` | `manual__2026-08-01T12:03:48.375882+00:00` |
+| `AIRFLOW_CTX_TASK_ID` | `analyze_delta_iop` |
+| `AIRFLOW_CTX_TRY_NUMBER` | `1` |
+
+Use these in Python code for structured logging — **no Jinja templates needed in DAG files**.
+
+### Where to find task logs
+
+- **Task is running / completed:** `/opt/airflow/logs/` on the **worker** container, NOT the api-server
+- **Task is queued / scheduled:** no log file yet — wait for worker to pick it up
+- **UI shows logs:** webserver reads from worker via HTTP (port 8793)
+
+### BashOperator stdout → Airflow UI
+
+BashOperator captures subprocess stdout automatically.  No extra logging
+configuration needed — anything printed to stdout appears in the task log
+in Airflow UI.
+
+### Python logging during task execution
+
+During task execution, Airflow configures the **root logger** to write to
+the task log.  If you set `logger.propagate = False` on your package
+logger, your logs will NOT appear in Airflow's task log (they go only to
+your custom handlers).  This is intentional for separation: stdout = Airflow
+UI, JSONL files = Loki/Grafana.
+
+### Our logging setup
+
+```
+stdout → Airflow captures → visible in UI
+JSONL file → .data/logs/dag_id={dag}/run_id={run}/task_id={task}.jsonl → Promtail → Loki → Grafana
+```
+
+Env vars `AIRFLOW_CTX_*` are read automatically by `setup_logging()` —
+no DAG changes, no Jinja templates, no `--log-run-id` CLI args.
+
+## Docker Volume Permissions (2026-08-01)
+
+### The problem
+
+Airflow container runs as `uid=50000`.  Files it creates on mounted
+volumes are owned by `50000:root`.  Host user (`donald_trump`, uid=1000)
+cannot delete them without `sudo`.
+
+### The fix
+
+```bash
+# One-time: make the logs directory world-writable
+sudo chmod -R 777 .data/logs
+sudo chmod g+s .data/logs    # setgid — new files inherit group
+```
+
+Alternative (more secure): run Airflow container with matching UID:
+```yaml
+# docker-compose.yml
+environment:
+  AIRFLOW_UID: 1000
+```
+
+## Quick Reference: Debug Task Failures
+
+```bash
+# 1. Import errors
+docker exec airflow-airflow-api-server-1 airflow dags list-import-errors
+
+# 2. DAG processor stats (is the DAG being parsed?)
+docker logs airflow-airflow-dag-processor-1 --tail 50
+
+# 3. Read the ACTUAL task log (on the worker!)
+docker exec airflow-airflow-worker-1 cat /opt/airflow/logs/dag_id=refresh_fms_metadata/run_id=manual__2026-08-01T12:17:07.856935+00:00/task_id=prepare/attempt=1.log
+
+# 4. Scheduler activity
+docker logs airflow-airflow-scheduler-1 --tail 200 | grep dag_id
+
+# 5. Restart dag-processor to force re-parse
+docker restart airflow-airflow-dag-processor-1
+
+# 6. Unpause a DAG
+docker exec airflow-airflow-api-server-1 airflow dags unpause refresh_fms_metadata
+```

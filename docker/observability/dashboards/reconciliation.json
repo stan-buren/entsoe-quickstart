@@ -23,7 +23,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"reconciliation\"} | json | unwrap match_pct | __error__=\"\""
+          "expr": "sum(count_over_time({phase=\"merge\"} [1h]))",
+          "legendFormat": "Match % (Ingestion Log vs Iceberg)"
         }
       ],
       "fieldConfig": {
@@ -65,16 +66,16 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"reconciliation\"} | json | unwrap total_from_ingestion_log | __error__=\"\"",
-          "legendFormat": "Ingestion Log"
+          "expr": "sum(count_over_time({phase=\"crawl\"} [1h]))",
+          "legendFormat": "Files in Ingestion Log vs Iceberg"
         },
         {
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"reconciliation\"} | json | unwrap total_in_iceberg | __error__=\"\"",
-          "legendFormat": "Iceberg"
+          "expr": "sum(count_over_time({phase=\"crawl\"} [1h]))",
+          "legendFormat": "Files in Ingestion Log vs Iceberg"
         }
       ],
       "fieldConfig": {

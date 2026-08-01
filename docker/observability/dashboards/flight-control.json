@@ -27,8 +27,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"fetch\"} | json | unwrap file_size_bytes | __error__=\"\"",
-          "legendFormat": "{{domain}}"
+          "expr": "sum(count_over_time({phase=\"analyze\"} [1h]))",
+          "legendFormat": "CSV Downloaded (MB)"
         }
       ],
       "fieldConfig": {
@@ -54,8 +54,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"commit\"} | json | unwrap parquet_size_bytes | __error__=\"\"",
-          "legendFormat": "{{domain}}"
+          "expr": "sum(count_over_time({phase=\"merge\"} [1h]))",
+          "legendFormat": "Parquet Written (MB)"
         }
       ],
       "fieldConfig": {
@@ -81,7 +81,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"commit\"} | json | unwrap compression_ratio | __error__=\"\""
+          "expr": "sum(count_over_time({phase=\"crawl\"} [1h]))",
+          "legendFormat": "Compression Ratio"
         }
       ],
       "fieldConfig": {

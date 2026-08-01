@@ -23,8 +23,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"entsoe_pipeline\", phase=\"commit\"} | json | unwrap parquet_partition_size | __error__=\"\"",
-          "legendFormat": "{{domain}}"
+          "expr": "sum(count_over_time({phase=\"merge\"} [1h]))",
+          "legendFormat": "Partition Size Distribution (target: 256-512 MB)"
         }
       ],
       "fieldConfig": {

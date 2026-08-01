@@ -162,8 +162,13 @@ def finalize_crawl_session(
         title: Visual report header identifier.
     """
     stats = compile_env_stats(
-        env, file_count, original_bytes, compressed_bytes,
-        min_month, max_month, api_requests,
+        env,
+        file_count,
+        original_bytes,
+        compressed_bytes,
+        min_month,
+        max_month,
+        api_requests,
     )
 
     logger_instance.info("=" * 60)

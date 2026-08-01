@@ -1,3 +1,17 @@
+# Copyright 2026 Stanislav Burundukov
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Phase 1: download FMS log CSVs ONCE, compare with DB, find dirty folders.
 
 This job runs ONCE per environment, produces a tiny JSON file listing only
@@ -46,7 +60,9 @@ def find_dirty_folders(
     config = get_classifier_config()
     domains = config.domain_order
     if is_test:
-        domains = [d for d in domains if d in {"Load", "Generation", "OtherMarketInformation"}]
+        domains = [
+            d for d in domains if d in {"Load", "Generation", "OtherMarketInformation"}
+        ]
     if target_domain.lower() not in ("all", "legacy"):
         domains = [d for d in domains if d.lower() == target_domain.lower()]
 
@@ -61,7 +77,11 @@ def find_dirty_folders(
         logger.info("No active folders for env=%s.", env)
         return []
 
-    logger.info("Resolved %d active folders across %d domains.", len(active_folders), len(domains))
+    logger.info(
+        "Resolved %d active folders across %d domains.",
+        len(active_folders),
+        len(domains),
+    )
 
     client = create_fms_client(env)
     _guard_log_sizes(client)
@@ -69,7 +89,12 @@ def find_dirty_folders(
     t0 = time.time()
     df_std = client.download_single_file(folder="", filename="Export_log_r3.csv")
     df_oce = client.download_single_file(folder="", filename="Export_oce_log_r3.csv")
-    logger.info("Downloaded logs: std=%d rows, oce=%d rows (%.1fs)", len(df_std), len(df_oce), time.time() - t0)
+    logger.info(
+        "Downloaded logs: std=%d rows, oce=%d rows (%.1fs)",
+        len(df_std),
+        len(df_oce),
+        time.time() - t0,
+    )
 
     engine = create_engine(get_db_url())
     db_meta = build_metadata()
@@ -93,7 +118,9 @@ def find_dirty_folders(
     entries: list[dict[str, str]] = []
     for parent_folder, leaf_paths in sorted(dirty.items()):
         for leaf_path in leaf_paths:
-            entries.append({"env": env, "parent_folder": parent_folder, "leaf_path": leaf_path})
+            entries.append(
+                {"env": env, "parent_folder": parent_folder, "leaf_path": leaf_path}
+            )
 
     logger.info("Dirty: %d parent folders → %d leaf paths.", len(dirty), len(entries))
     return entries
@@ -119,7 +146,13 @@ def _load_db_files(engine, fms_files_t, fms_folders_t, env: str) -> dict[str, di
             .join(fms_folders_t, fms_folders_t.c.id == fms_files_t.c.folder_id)
             .where(fms_folders_t.c.environment == env.lower())
         ).fetchall()
-    return {strip_extension(r[0]): {"last_updated": parse_db_timestamp(r[1]), "xxhash": r[2]} for r in rows}
+    return {
+        strip_extension(r[0]): {
+            "last_updated": parse_db_timestamp(r[1]),
+            "xxhash": r[2],
+        }
+        for r in rows
+    }
 
 
 def _load_folder_state(engine, fms_folders_t, env: str) -> dict[str, object]:
@@ -132,7 +165,13 @@ def _load_folder_state(engine, fms_folders_t, env: str) -> dict[str, object]:
     return {str(r[0]).strip("/").split("/")[-1]: r[1] for r in rows}
 
 
-def _scan_log(df: pd.DataFrame, db_files: dict, active_folders: list[str], dirty: dict, use_folder_name_col: bool = False) -> None:
+def _scan_log(
+    df: pd.DataFrame,
+    db_files: dict,
+    active_folders: list[str],
+    dirty: dict,
+    use_folder_name_col: bool = False,
+) -> None:
     records: list[dict] = []
     for _, row in df.iterrows():
         file_name = row.get("file_name")
@@ -140,7 +179,11 @@ def _scan_log(df: pd.DataFrame, db_files: dict, active_folders: list[str], dirty
             continue
         if use_folder_name_col:
             folder_name = row.get("folder_name")
-            if not folder_name or pd.isna(folder_name) or folder_name not in active_folders:
+            if (
+                not folder_name
+                or pd.isna(folder_name)
+                or folder_name not in active_folders
+            ):
                 continue
             matched = folder_name
         else:
@@ -156,7 +199,9 @@ def _scan_log(df: pd.DataFrame, db_files: dict, active_folders: list[str], dirty
     for rec in records:
         db = db_files.get(strip_extension(rec["file_name"]))
         if not db or db["last_updated"] is None or rec["ts"] > db["last_updated"]:
-            dirty.setdefault(rec["folder_name"], []).append(resolve_exact_fms_folder(rec["folder_name"], rec["file_name"]))
+            dirty.setdefault(rec["folder_name"], []).append(
+                resolve_exact_fms_folder(rec["folder_name"], rec["file_name"])
+            )
             consecutive = 0
         else:
             consecutive += 1
@@ -166,7 +211,9 @@ def _scan_log(df: pd.DataFrame, db_files: dict, active_folders: list[str], dirty
 
 def main() -> None:
     setup_logging()
-    p = argparse.ArgumentParser(description="Analyse FMS delta logs → dirty-folder list")
+    p = argparse.ArgumentParser(
+        description="Analyse FMS delta logs → dirty-folder list"
+    )
     p.add_argument("--env", required=True, choices=["IOP", "PROD"])
     p.add_argument("--test", action="store_true")
     p.add_argument("--domain", default="ALL")

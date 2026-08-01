@@ -1,3 +1,17 @@
+# Copyright 2026 Stanislav Burundukov
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Phase 2: lightweight folder crawler — no pandas, no log download.
 
 Each Airflow task runs this script for ONE domain. It reads the
@@ -27,7 +41,9 @@ logger = logging.getLogger("entsoe_pipeline.jobs.fms_metadata.crawl_dirty_folder
 
 def crawl_one_leaf(env: str, parent_folder: str, leaf_path: str, domain: str) -> bool:
     """Crawl a single FMS folder leaf and atomically upsert its files into Postgres."""
-    logger.info("Crawling leaf: %s  (parent=%s, domain=%s)", leaf_path, parent_folder, domain)
+    logger.info(
+        "Crawling leaf: %s  (parent=%s, domain=%s)", leaf_path, parent_folder, domain
+    )
 
     client = create_fms_client(env)
     engine = create_engine(get_db_url())
@@ -50,16 +66,24 @@ def crawl_one_leaf(env: str, parent_folder: str, leaf_path: str, domain: str) ->
         else:
             result = conn.execute(
                 fms_folders_t.insert().values(
-                    environment=env.lower(), domain=domain, folder_path=parent_path,
-                    item_count=0, original_bytes=0, compressed_bytes=0,
+                    environment=env.lower(),
+                    domain=domain,
+                    folder_path=parent_path,
+                    item_count=0,
+                    original_bytes=0,
+                    compressed_bytes=0,
                 )
             )
             folder_id = result.inserted_primary_key[0]
 
     try:
         leaf_files = crawl_metadata_folder(
-            client=client, folder=leaf_path, root_files_by_name={},
-            api_counter=api_counter, env=env, root_dir="TP_export",
+            client=client,
+            folder=leaf_path,
+            root_files_by_name={},
+            api_counter=api_counter,
+            env=env,
+            root_dir="TP_export",
         )
     except Exception:
         logger.exception("Crawl failed for leaf %r — skipping.", leaf_path)
@@ -71,10 +95,13 @@ def crawl_one_leaf(env: str, parent_folder: str, leaf_path: str, domain: str) ->
 
     upsert_data = [
         {
-            "file_id": f["file_id"], "folder_id": folder_id, "name": f["name"],
+            "file_id": f["file_id"],
+            "folder_id": folder_id,
+            "name": f["name"],
             "original_bytes": f["sizes"]["original"]["bytes"],
             "compressed_bytes": f["sizes"]["compressed"]["bytes"],
-            "last_updated": f["last_updated"], "xxhash": f["xxhash"],
+            "last_updated": f["last_updated"],
+            "xxhash": f["xxhash"],
         }
         for f in leaf_files
     ]
@@ -104,10 +131,19 @@ def crawl_one_leaf(env: str, parent_folder: str, leaf_path: str, domain: str) ->
         conn.execute(
             fms_folders_t.update()
             .where(fms_folders_t.c.id == folder_id)
-            .values(item_count=agg[0] or 0, original_bytes=agg[1] or 0, compressed_bytes=agg[2] or 0)
+            .values(
+                item_count=agg[0] or 0,
+                original_bytes=agg[1] or 0,
+                compressed_bytes=agg[2] or 0,
+            )
         )
 
-    logger.info("Leaf %r: %d files upserted, %d API calls.", leaf_path, len(leaf_files), api_counter[0])
+    logger.info(
+        "Leaf %r: %d files upserted, %d API calls.",
+        leaf_path,
+        len(leaf_files),
+        api_counter[0],
+    )
     engine.dispose()
     return True
 
@@ -127,19 +163,33 @@ def main() -> None:
     all_entries: list[dict[str, str]] = json.loads(source.read_text(encoding="utf-8"))
 
     from entsoe_pipeline.fms_metadata.utils.overview_parser import get_domain_folders
+
     domain_folders: set[str] = set(get_domain_folders(args.domain, args.env))
-    mine = [e for e in all_entries if e["env"] == args.env and e["parent_folder"] in domain_folders]
+    mine = [
+        e
+        for e in all_entries
+        if e["env"] == args.env and e["parent_folder"] in domain_folders
+    ]
 
     if not mine:
         logger.info("Domain %r has no dirty folders — skipping.", args.domain)
         return
 
-    logger.info("Crawling %d dirty leaf(s) for domain=%s env=%s.", len(mine), args.domain, args.env)
+    logger.info(
+        "Crawling %d dirty leaf(s) for domain=%s env=%s.",
+        len(mine),
+        args.domain,
+        args.env,
+    )
 
     processed = 0
     for entry in mine:
-        if crawl_one_leaf(env=entry["env"], parent_folder=entry["parent_folder"],
-                          leaf_path=entry["leaf_path"], domain=args.domain):
+        if crawl_one_leaf(
+            env=entry["env"],
+            parent_folder=entry["parent_folder"],
+            leaf_path=entry["leaf_path"],
+            domain=args.domain,
+        ):
             processed += 1
 
     if processed:

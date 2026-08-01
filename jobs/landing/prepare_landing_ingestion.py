@@ -206,9 +206,7 @@ def main() -> None:
             logger.info("=== INGESTION PREPARATION JOB SUCCESSFUL ===")
 
     except Exception as e:
-        logger.exception(
-            "Ingestion preparation job failed with a fatal error: %s", e
-        )
+        logger.exception("Ingestion preparation job failed with a fatal error: %s", e)
         sys.exit(1)
 
 

@@ -145,9 +145,7 @@ def main() -> None:
             first_line = lines[0].strip()
             m2 = re_title.match(first_line)
             if not m2:
-                issues.append(
-                    f"No PM ID in title of {filename}: '{first_line}'"
-                )
+                issues.append(f"No PM ID in title of {filename}: '{first_line}'")
                 ok = False
                 continue
 
@@ -208,8 +206,7 @@ def main() -> None:
                     ok = False
             else:
                 issues.append(
-                    f"Missing status in {filename} "
-                    "(expected: '**Status:** [value]')"
+                    f"Missing status in {filename} (expected: '**Status:** [value]')"
                 )
                 ok = False
 
@@ -224,9 +221,7 @@ def main() -> None:
                     )
                     ok = False
             else:
-                issues.append(
-                    f"Missing Date of Incident in {filename}"
-                )
+                issues.append(f"Missing Date of Incident in {filename}")
                 ok = False
 
             # G. Date Resolved (optional but validate format if present)

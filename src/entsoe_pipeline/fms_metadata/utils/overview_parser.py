@@ -21,8 +21,6 @@ parsing filenames representation ranges.
 
 from __future__ import annotations
 
-from typing import Any
-
 import yaml
 
 from entsoe_pipeline import get_classifier_config
@@ -165,4 +163,3 @@ def get_legacy_archive_folders(archive_name: str, env_name: str) -> list[str]:
                 matched_folders.append(folder)
 
     return sorted(set(matched_folders))
-

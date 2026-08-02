@@ -1,0 +1,65 @@
+function showTab(tab) {
+  var tabs = document.querySelectorAll('.tab');
+  var contents = document.querySelectorAll('.tab-content');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  tabs[tab === 'contracts' ? 0 : tab === 'iceberg' ? 1 : 2].classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function filter() {
+  var s = document.getElementById('search-input').value.toLowerCase();
+  var rows = document.querySelectorAll('.pub-row');
+  var shown = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var ok = !s || rows[i].textContent.toLowerCase().indexOf(s) !== -1;
+    rows[i].style.display = ok ? 'table-row' : 'none';
+    if (ok) shown++;
+  }
+  var sections = document.querySelectorAll('.domain-section');
+  for (var j = 0; j < sections.length; j++) {
+    var all = sections[j].querySelectorAll('.pub-row');
+    var vis = 0;
+    for (var k = 0; k < all.length; k++) {
+      if (all[k].style.display !== 'none') vis++;
+    }
+    var h = sections[j].querySelector('.domain-header');
+    var t = sections[j].querySelector('.pub-table');
+    if (h) h.style.display = vis > 0 ? '' : 'none';
+    if (t) t.style.display = vis > 0 ? '' : 'none';
+  }
+  document.getElementById('filter-count').textContent = s ? shown : 'all';
+}
+
+function showPub(id) {
+  var row = document.querySelector('[onclick*="' + id + '"]');
+  var card = document.getElementById('pub-' + id);
+  if (!row || !card) return;
+  // Insert a full-width detail row (colspan=5) right after the clicked row
+  var detailRow = document.createElement('tr');
+  detailRow.id = 'detail-' + id;
+  var cell = document.createElement('td');
+  cell.colSpan = 5;
+  cell.style.padding = '0';
+  cell.appendChild(card);
+  detailRow.appendChild(cell);
+  row.parentNode.insertBefore(detailRow, row.nextSibling);
+  card.style.display = 'block';
+  row.style.display = 'none';
+}
+
+function hidePub(id) {
+  var card = document.getElementById('pub-' + id);
+  if (!card) return;
+  // Move card back to the domain section
+  var section = document.querySelector('.domain-section'); // safe fallback
+  var detailRow = document.getElementById('detail-' + id);
+  if (detailRow && detailRow.parentNode) {
+    section = detailRow.closest('.domain-section') || section;
+    detailRow.parentNode.removeChild(detailRow);
+  }
+  if (section) section.appendChild(card);
+  card.style.display = 'none';
+  var row = document.querySelector('[onclick*="' + id + '"]');
+  if (row) row.style.display = 'table-row';
+}

@@ -76,3 +76,80 @@ code { font-size: 12px; color: var(--text); }
 .er-col-desc { color: var(--text2); flex: 1; }
 .pk { color: var(--yellow); }
 .fk { color: var(--blue); }
+
+/* ── Docs tab ──────────────────────────────────────────────────────────── */
+.docs-section-title {
+  color: var(--green); font-size: 16px; padding: 16px 0 8px;
+  border-bottom: 1px solid var(--border); margin-bottom: 8px;
+}
+
+.doc-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 6px; margin-bottom: 4px; overflow: hidden;
+}
+
+.doc-header {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  cursor: pointer; font-size: 13px; user-select: none;
+}
+.doc-header:hover { background: rgba(255,255,255,0.03); }
+.doc-header.doc-open { border-bottom: 1px solid var(--border); }
+
+.doc-id {
+  font-family: monospace; font-size: 12px; color: var(--blue);
+  min-width: 70px;
+}
+
+.doc-status {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+}
+.status-accepted, .status-approved { background: #1a3a1a; color: var(--green); }
+.status-draft, .status-proposed { background: #3a3a1a; color: var(--yellow); }
+.status-in-review { background: #1a2a3a; color: var(--blue); }
+.status-superseded, .status-deprecated, .status-rejected { background: #3a1a1a; color: var(--red); }
+
+.doc-severity {
+  font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 600;
+}
+.sev-critical { background: #3a1a1a; color: var(--red); }
+.sev-major, .sev-high { background: #3a2a1a; color: #ff8c00; }
+.sev-minor, .sev-medium, .sev-low { background: #1a2a3a; color: var(--blue); }
+
+.doc-title { flex: 1; font-weight: 600; }
+.doc-date { color: var(--text2); font-size: 11px; min-width: 80px; text-align: right; }
+.doc-author { color: var(--text2); font-size: 11px; }
+
+.doc-body {
+  padding: 16px 20px; font-size: 13px; line-height: 1.6;
+}
+.doc-body h2 { color: var(--green); font-size: 18px; margin: 20px 0 8px; }
+.doc-body h2:first-child { margin-top: 0; }
+.doc-body h3 { color: var(--blue); font-size: 15px; margin: 16px 0 6px; }
+.doc-body h4 { color: var(--text); font-size: 14px; margin: 12px 0 4px; }
+.doc-body p { margin: 6px 0; }
+.doc-body code {
+  background: rgba(255,255,255,0.06); padding: 2px 6px;
+  border-radius: 3px; font-size: 12px;
+}
+.doc-body pre {
+  background: rgba(0,0,0,0.3); padding: 12px 16px; border-radius: 6px;
+  overflow-x: auto; font-size: 12px; margin: 8px 0;
+}
+.doc-body pre code { background: none; padding: 0; }
+.doc-body table {
+  width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px;
+}
+.doc-body th, .doc-body td {
+  border: 1px solid var(--border); padding: 6px 10px; text-align: left;
+}
+.doc-body th { background: var(--bg2); color: var(--text2); }
+.doc-body blockquote {
+  border-left: 3px solid var(--border); padding: 4px 12px;
+  color: var(--text2); margin: 8px 0;
+}
+.doc-body ul, .doc-body ol { padding-left: 24px; margin: 6px 0; }
+.doc-body li { margin: 2px 0; }
+.doc-body a { color: var(--blue); }
+.doc-body hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.doc-body input[type="checkbox"] { margin-right: 6px; }
+.doc-body strong { color: var(--text); }

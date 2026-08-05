@@ -3,7 +3,8 @@ function showTab(tab) {
   var contents = document.querySelectorAll('.tab-content');
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
   for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
-  tabs[tab === 'contracts' ? 0 : tab === 'iceberg' ? 1 : 2].classList.add('active');
+  var idx = tab === 'contracts' ? 0 : tab === 'iceberg' ? 1 : tab === 'schema' ? 2 : 3;
+  tabs[idx].classList.add('active');
   document.getElementById('tab-' + tab).classList.add('active');
 }
 
@@ -62,4 +63,68 @@ function hidePub(id) {
   card.style.display = 'none';
   var row = document.querySelector('[onclick*="' + id + '"]');
   if (row) row.style.display = 'table-row';
+}
+
+// ── Docs tab ──────────────────────────────────────────────────────────────
+
+var _mermaidReady = false;
+
+function _initMermaid(cb) {
+  if (_mermaidReady) { cb(); return; }
+  if (window.mermaid) { _mermaidReady = true; cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+  s.onload = function() {
+    mermaid.initialize({startOnLoad: false, theme: 'dark', securityLevel: 'loose'});
+    _mermaidReady = true;
+    cb();
+  };
+  s.onerror = function() { _mermaidReady = true; };  // mark done even on failure
+  document.head.appendChild(s);
+}
+
+function toggleDoc(header) {
+  var body = header.nextElementSibling;
+  if (!body || !body.classList.contains('doc-body')) return;
+  var isOpen = body.style.display === 'block';
+  body.style.display = isOpen ? 'none' : 'block';
+  header.classList.toggle('doc-open', !isOpen);
+  if (!isOpen) {
+    _initMermaid(function() {
+      var mermaids = body.querySelectorAll('.mermaid');
+      if (mermaids.length) mermaid.run({nodes: Array.from(mermaids)});
+    });
+  }
+}
+
+function filterDocs() {
+  var s = (document.getElementById('docs-search') || {}).value;
+  s = (s || '').toLowerCase();
+  var cards = document.querySelectorAll('#tab-docs .doc-card');
+  var sections = document.querySelectorAll('#tab-docs .docs-section-title');
+  var shown = 0;
+
+  for (var i = 0; i < cards.length; i++) {
+    var text = cards[i].textContent.toLowerCase();
+    var ok = !s || text.indexOf(s) !== -1;
+    cards[i].style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  }
+
+  // Hide empty section titles
+  for (var j = 0; j < sections.length; j++) {
+    var next = sections[j].nextElementSibling;
+    var hasVisible = false;
+    while (next && !next.classList.contains('docs-section-title')) {
+      if (next.classList.contains('doc-card') && next.style.display !== 'none') {
+        hasVisible = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    sections[j].style.display = hasVisible ? '' : 'none';
+  }
+
+  var cnt = document.getElementById('docs-filter-count');
+  if (cnt) cnt.textContent = s ? shown : cards.length;
 }

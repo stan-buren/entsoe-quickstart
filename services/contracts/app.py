@@ -1,4 +1,4 @@
-"""Data Contracts documentation site — PROD ENTSO-E TP_export catalog."""
+"""Data Contracts documentation site — PROD ENTSO-E TP_export catalog + Docs browser."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Template
+
+from docs_parser import load_all_docs
 
 HERE = Path(__file__).parent
 
@@ -58,6 +60,8 @@ def _build_columns(pub):
 with open(HERE / "templates" / "index.html") as f:
     TEMPLATE = Template(f.read())
 
+DOCS_CACHE = load_all_docs()
+
 app = FastAPI()
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
@@ -70,4 +74,8 @@ def index():
         db_tables=DB_SCHEMA,
         iceberg_schemas=ICEBERG_SCHEMAS,
         build_columns=_build_columns,
+        docs=DOCS_CACHE,
+        adrs=[d for d in DOCS_CACHE if d["type"] == "ADR"],
+        postmortems=[d for d in DOCS_CACHE if d["type"] == "Postmortem"],
+        rcas=[d for d in DOCS_CACHE if d["type"] == "RCA"],
     )

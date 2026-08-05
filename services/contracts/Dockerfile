@@ -1,7 +1,8 @@
 FROM python:3.12-slim
 WORKDIR /app
-RUN pip install fastapi uvicorn jinja2 pyyaml
+RUN pip install fastapi uvicorn jinja2 pyyaml markdown
 COPY app.py /app/
+COPY docs_parser.py /app/
 COPY templates/index.html /app/templates/
 COPY static/ /app/static/
 COPY config/ /app/config/

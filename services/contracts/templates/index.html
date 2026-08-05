@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ENTSO-E Data Contracts — PROD TP_export</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
 <header>
@@ -16,6 +16,7 @@
   <button class="tab active" onclick="showTab('contracts')">Data Contracts</button>
   <button class="tab" onclick="showTab('iceberg')">Iceberg Schema</button>
   <button class="tab" onclick="showTab('schema')">DB Schema</button>
+  <button class="tab" onclick="showTab('docs')">Docs</button>
 </div>
 
 <!-- ═══════════════ TAB: Data Contracts ═══════════════ -->
@@ -145,6 +146,40 @@
   {% endfor %}
 </div>
 
-<script src="/static/script.js"></script>
+<!-- ═══════════════ TAB: Docs ═══════════════ -->
+<div id="tab-docs" class="tab-content">
+  <div class="filters">
+    <input type="text" id="docs-search" placeholder="Filter docs…" oninput="filterDocs()">
+    <span class="filter-info">Showing <span id="docs-filter-count">{{ docs|length }}</span> documents</span>
+  </div>
+
+  {% for section in [
+    ('Architecture Decision Records', adrs, 'ADR'),
+    ('Postmortems', postmortems, 'Postmortem'),
+    ('Root Cause Analyses', rcas, 'RCA'),
+  ] %}
+  {% set section_title, section_docs, section_type = section[0], section[1], section[2] %}
+  {% if section_docs %}
+  <h2 class="docs-section-title">{{ section_title }} ({{ section_docs|length }})</h2>
+  {% for doc in section_docs %}
+  <div class="doc-card" data-doctype="{{ doc.type }}">
+    <div class="doc-header" onclick="toggleDoc(this)">
+      <span class="doc-id">{{ doc.id }}</span>
+      <span class="doc-status status-{{ doc.status.lower().replace(' ', '-') }}">{{ doc.status }}</span>
+      {% if doc.severity %}<span class="doc-severity sev-{{ doc.severity.lower() }}">{{ doc.severity }}</span>{% endif %}
+      <span class="doc-title">{{ doc.title }}</span>
+      <span class="doc-date">{{ doc.date }}</span>
+      {% if doc.author %}<span class="doc-author">{{ doc.author }}</span>{% endif %}
+    </div>
+    <div class="doc-body" style="display:none">
+      {{ doc.html | safe }}
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endfor %}
+</div>
+
+<script src="/static/script.js?v=2"></script>
 </body>
 </html>

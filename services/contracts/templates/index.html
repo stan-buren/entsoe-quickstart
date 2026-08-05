@@ -26,14 +26,6 @@
   </div>
 
   {% for domain, pubs in domain_pubs.items() %}
-  <table class="pub-table" id="global-header"><thead><tr>
-        <th class="col-name">Publication</th>
-        <th class="col-ver">Ver</th>
-        <th class="col-cols">Cols</th>
-        <th class="col-files">Files</th>
-        <th class="col-size">Size</th>
-      </tr></thead></table>
-
   <div class="domain-section">
     <h2 class="domain-header">{{ domain }}
       <span class="domain-stats">
@@ -45,7 +37,15 @@
         {% else %}{{ "%.0f MB"|format(smb) }}{% endif %}
       </span>
     </h2>
-    <table class="pub-table"><tbody>
+    <table class="pub-table">
+      <thead><tr>
+        <th class="col-name">Publication</th>
+        <th class="col-ver">Ver</th>
+        <th class="col-cols">Cols</th>
+        <th class="col-files">Files</th>
+        <th class="col-size">Size</th>
+      </tr></thead>
+      <tbody>
         {% for p in pubs %}
         <tr class="pub-row {% if p._size_mb > 100000 %}monster{% endif %}"
             onclick="showPub('{{ p._id }}')"

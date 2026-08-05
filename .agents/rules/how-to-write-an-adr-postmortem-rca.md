@@ -201,3 +201,134 @@ Must pass with `✅ All postmortems conform to the template and have consistent 
 - [ ] Code snippets under `### Implementation Details`
 - [ ] Skeleton tests under `## Testing`
 - [ ] `✅ All ADRs conform...` from validator
+
+---
+
+# How to Write a Root Cause Analysis (RCA)
+
+## When to write an RCA
+
+Write an RCA when:
+
+- An incident had duration > 1 hour or caused SLA breach
+- The root cause is unclear — multiple systems, teams, or layers involved
+- A previous fix didn't work (there's likely a second branch you missed)
+- The incident could recur without a systemic fix
+- The postmortem's "Root Cause" section isn't deep enough
+
+**Do NOT write an RCA for:** trivial one-off errors with no systemic cause, incidents where the postmortem already captures sufficient causal depth, cosmetic issues with zero impact.
+
+## RCA vs Postmortem
+
+| Postmortem | RCA |
+|---|---|
+| Tells **what** happened | Tells **why** it happened |
+| Timeline + impact + fix | Five Whys causal chain |
+| Audience: stakeholders, management | Audience: engineers, SRE |
+| Focus: restore service, prevent recurrence | Focus: find the broken process |
+
+Rule: every non-trivial postmortem should have an RCA. The postmortem's "Root Cause" section IS the five whys — either inline or via reference.
+
+## Where files live
+
+- **Template:** `docs/rca/template/RCA_TEMPLATE.md`
+- **Active RCAs:** `docs/rca/RCA-XXX-descriptive-slug.md` (XXX = next sequential number, 3-digit zero-padded)
+- **Validator:** `tests/pre_commit/validate_rcas.py`
+
+## Step-by-step
+
+### 1. Determine the next RCA number
+
+```bash
+ls docs/rca/RCA-*.md 2>/dev/null | sort | tail -1
+# e.g., RCA-001-spark-merge-deadlock.md → next is RCA-002
+# No files yet → start with RCA-001
+```
+
+### 2. Copy the template
+
+```bash
+cp docs/rca/template/RCA_TEMPLATE.md docs/rca/RCA-001-title-slug.md
+```
+
+### 3. Fill in every section
+
+The template has **8 required sections** validated by `validate_rcas.py`. ALL of them must be filled in. The validator checks:
+
+- Filename format: `RCA-XXX-descriptive-slug.md` (XXX matches title)
+- Status: one of `Draft`, `In Review`, `Approved`, `Superseded`
+- Severity: one of `Critical`, `Major`, `Minor`
+- Date: `YYYY-MM-DD`
+- Incident Date: `YYYY-MM-DD HH:MM TZ`
+- All `##` headings from the template are present
+- Five Whys section has ≥ 5 `### Why #N:` headings
+- Summary section contains `↓ therefore` chain
+- All three action item categories present (Immediate, Short-Term, Long-Term)
+- No unreplaced `[placeholder]` tokens remain outside code blocks
+- No template boilerplate remains
+
+### 4. Write the Event Chain from logs
+
+The event chain is reconstructed from timestamps. Every entry must be a verified fact. Use log grep, Spark UI, Prometheus, Grafana — whatever has the data.
+
+### 5. Ask Why #1 through Why #5
+
+Each "why" chains strictly from the previous answer. No jumps. Each answer must have evidence.
+
+The golden question: *"What physical or system constraint failed at this moment, allowing the error to proceed?"*
+
+- Never answer with guesses — go to logs, code, or metrics
+- Never answer with a person's name (Rule 3: find the broken process)
+- Stop when the answer is a process you can change (actionable)
+- If you need > 5 whys, go deeper. If root is clear at 4, stop.
+
+### 6. Check for branches
+
+After the main branch, ask: *"Would fixing only this root cause have prevented the incident entirely?"*
+
+If no — you have branches. Unpack ALL of them. Serious incidents are almost always multi-cause.
+
+### 7. Run the "therefore" test
+
+Read the chain bottom-up, inserting "therefore" between each link. If any transition sounds absurd — the chain is broken. Re-investigate.
+
+### 8. Write action items traceable to root causes
+
+Every action item must:
+- Trace to a Why #4–5 root cause
+- Have `@owner` (a real person, not a team)
+- Have a deadline
+- Fall into exactly one of Immediate / Short-Term / Long-Term
+
+### 9. Validate
+
+```bash
+uv run python tests/pre_commit/validate_rcas.py
+```
+
+Must pass with `✅ All RCAs conform to the template and have consistent IDs`.
+
+## Common pitfalls
+
+- **Stopping at Why #3:** "Human error" or "bug in library" are intermediate whys, not root causes. Ask: what process allowed the human error? What fallback should have caught the library bug?
+- **No evidence:** Every Why answer must cite a log line, stack trace, metric, or ticket. "Probably" is not evidence.
+- **Missing branches:** If the incident involved multiple systems or layers, you likely have branches. Ask "would fixing only branch A have prevented this?"
+- **Vague action items:** "Improve monitoring" is not an action. "Add Prometheus alert: spark_app_duration > 3600 → Mattermost" is an action.
+- **Postmortem vs RCA confusion:** If you're writing a timeline and impact summary → Postmortem. If you're drilling into WHY with a causal chain → RCA. They complement each other.
+
+## Reference: RCA file checklist
+
+- [ ] Filename: `RCA-XXX-descriptive-slug.md` (XXX matches title)
+- [ ] `# RCA-XXX: ...` first line matches filename number
+- [ ] Status: `Draft`, `In Review`, `Approved`, or `Superseded`
+- [ ] Severity: `Critical`, `Major`, or `Minor`
+- [ ] Date: `YYYY-MM-DD`
+- [ ] Incident Date: `YYYY-MM-DD HH:MM TZ`
+- [ ] All 8 template headings present (run validator to check)
+- [ ] Event chain: every entry is a verified fact
+- [ ] Five Whys: ≥ 5 `### Why #N:` headings with evidence
+- [ ] Summary: `↓ therefore` chain flows logically
+- [ ] Action items: all three categories, each with @owner and deadline
+- [ ] No `[placeholder]` tokens remain outside code blocks
+- [ ] No template boilerplate remains
+- [ ] `✅ All RCAs conform...` from validator

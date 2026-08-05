@@ -86,11 +86,15 @@ FMS_REPORT_PATH: "docs/reports/fms_metadata_report.md"
 
 ADR_DIR: "docs/adr"
 ADR_TEMPLATE_PATH: "docs/adr/template/ADR_TEMPLATE.md"
+
 POSTMORTEM_DIR: "docs/postmortem"
 POSTMORTEM_TEMPLATE_PATH: "docs/postmortem/template/POSTMORTEM_TEMPLATE.md"
 
 PROPOSALS_DIR: "docs/proposals"
 PROPOSAL_TEMPLATE_PATH: "docs/proposals/template/PROPOSAL_TEMPLATE.md"
+
+RCA_DIR: "docs/rca"
+RCA_TEMPLATE_PATH: "docs/rca/template/RCA_TEMPLATE.md"
 
 # =============================================================================
 # 8. DELTA ANALYSIS STATE (RUNTIME ARTIFACTS)

@@ -12,37 +12,28 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Structured JSON formatter for application logs."""
+"""Structured JSON formatter for application logs with Airflow run context.
+
+Every log line is enriched with ``dag_id``, ``run_id``, ``task_id``,
+and any ``extra={...}`` fields passed to the logger call, so that
+Loki / Grafana can filter and group logs by DAG run.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
+import os
 
 
 class JsonFormatter(logging.Formatter):
-    """A custom logging Formatter that serializes records into structured JSON objects.
+    """Formats ``LogRecord`` as a single-line JSON object.
 
-    Useful for containerized production environments where logs are scraped,
-    aggregated, and indexed by central monitoring stacks (e.g., Elasticsearch, Loki).
+    Automatically pulls ``AIRFLOW_CTX_*`` env vars for run context enrichment.
     """
 
-    def format(self, record: logging.LogRecord) -> str:
-        """Formats the LogRecord as a single-line JSON string."""
-        payload = {
-            "timestamp": self.formatTime(record, self.datefmt),
-            "logger": record.name,
-            "level": record.levelname,
-            "message": record.getMessage(),
-        }
-
-        # Automatically capture stack trace info if an exception is logged
-        if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
-
-        # Extract any dynamic context passed via the 'extra' keyword argument
-        # while skipping the standard LogRecord attributes.
-        standard_attrs = {
+    _STD_ATTRS: frozenset[str] = frozenset(
+        {
             "args",
             "asctime",
             "created",
@@ -66,9 +57,30 @@ class JsonFormatter(logging.Formatter):
             "thread",
             "threadName",
         }
-        extra_attrs = {
-            k: v for k, v in record.__dict__.items() if k not in standard_attrs
+    )
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict = {
+            "timestamp": self.formatTime(record, self.datefmt),
+            "logger": record.name,
+            "level": record.levelname,
+            "message": record.getMessage(),
         }
-        payload.update(extra_attrs)
+
+        # ── Airflow run context (from env vars — always available in tasks) ──
+        for key, env in (
+            ("dag_id", "AIRFLOW_CTX_DAG_ID"),
+            ("run_id", "AIRFLOW_CTX_DAG_RUN_ID"),
+            ("task_id", "AIRFLOW_CTX_TASK_ID"),
+        ):
+            if v := os.environ.get(env, ""):
+                payload[key] = v
+
+        # ── Per-call ``extra={...}`` fields ───────────────────────────
+        extra = {k: v for k, v in record.__dict__.items() if k not in self._STD_ATTRS}
+        payload.update(extra)
+
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(payload, ensure_ascii=False)

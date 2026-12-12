@@ -1,0 +1,98 @@
+# ENTSO-E Pipeline Infrastructure Playbook
+#
+# Manages the Spark cluster (configs, workers, master, connect server).
+#
+# Usage:
+#   ansible-playbook -i inventory.local.yml spark.yml                    # deploy + start all
+#   ansible-playbook -i inventory.local.yml spark.yml --tags stop        # stop cluster
+#   ansible-playbook -i inventory.local.yml spark.yml --tags restart     # restart cluster
+#   ansible-playbook -i inventory.local.yml spark.yml --check            # dry-run
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Play 1: Deploy spark-defaults.conf to ALL workers (HP + Dell + ASUS)
+# ═══════════════════════════════════════════════════════════════════════════
+
+  - name: Deploy Spark configs to all workers
+    hosts: all
+    vars:
+      _cfg: "{{ lookup('pipe', 'cd ' + playbook_dir + '/../.. && uv run python ' +
+        playbook_dir + '/scripts/export_config.py 2>/dev/null') | from_json }}"
+    tags: [deploy, start]
+    tasks:
+      - name: Fail if SPARK_HOME missing
+        ansible.builtin.stat:
+          path: /opt/spark
+        register: spark_home
+
+      - name: Fail if Spark not installed
+        ansible.builtin.fail:
+          msg: "/opt/spark not found on {{ inventory_hostname }}. Install Apache Spark
+            4.x first."
+        when: not spark_home.stat.exists
+
+      - name: Deploy spark-defaults.conf
+        ansible.builtin.template:
+          src: templates/spark-defaults.conf.j2
+          dest: /opt/spark/conf/spark-defaults.conf
+          owner: "{{ ansible_user }}"
+          mode: "0644"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Play 2: Manage spark-connect on ASUS only
+# ═══════════════════════════════════════════════════════════════════════════
+
+  - name: Deploy and manage spark-connect on master
+    hosts: asus
+    vars:
+      _cfg: "{{ lookup('pipe', 'cd ' + playbook_dir + '/../.. && uv run python ' +
+        playbook_dir + '/scripts/export_config.py 2>/dev/null') | from_json }}"
+    tags: [deploy, start]
+    tasks:
+      - name: Copy Spark k8s manifests to cluster host
+        ansible.builtin.copy:
+          src: "files/{{ item }}"
+          dest: "/tmp/{{ item }}"
+          mode: "0644"
+        loop:
+          - spark-connect-rbac.yaml
+          - spark-connect-k8s.yaml
+
+      - name: Apply Spark RBAC (namespace, serviceaccount, role, rolebinding)
+        ansible.builtin.command:
+          cmd: "sudo -n k3s kubectl apply -f /tmp/spark-connect-rbac.yaml"
+        changed_when: false
+
+      - name: Apply Spark Connect Server deployment (k3s)
+        ansible.builtin.command:
+          cmd: "sudo -n k3s kubectl apply -f /tmp/spark-connect-k8s.yaml"
+        register: spark_connect_apply
+        changed_when: "'configured' in spark_connect_apply.stdout or 'created' in
+          spark_connect_apply.stdout"
+
+    handlers:
+      - name: restart spark-connect
+        ansible.builtin.command:
+          cmd: "sudo -n k3s kubectl -n spark rollout restart deploy/spark-connect"
+        changed_when: false
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Stop / restart (ASUS only — workers disconnect automatically)
+# ═══════════════════════════════════════════════════════════════════════════
+
+  - name: Stop Spark cluster
+    hosts: asus
+    tags: [never, stop]
+    tasks:
+      - name: Scale Spark Connect Server to zero
+        ansible.builtin.command:
+          cmd: "sudo -n k3s kubectl -n spark scale deploy/spark-connect --replicas=0"
+        changed_when: false
+
+  - name: Restart Spark cluster
+    hosts: asus
+    tags: [never, restart]
+    tasks:
+      - name: Rollout restart Spark Connect Server
+        ansible.builtin.command:
+          cmd: "sudo -n k3s kubectl -n spark rollout restart deploy/spark-connect"
+        changed_when: false

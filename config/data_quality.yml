@@ -1,0 +1,186 @@
+# Data Quality Checks — Landing → Staging
+#
+# Three-tier architecture:
+#   Tier 0 — pre-Spark  (file-level, Python/DuckDB)
+#   Tier 1 — in-Spark   (DataFrame checks, DQRunner)
+#   Tier 2 — post-MERGE (volume anomaly, PostgreSQL comparison)
+#
+# Domain-agnostic. One config for all 15 ENTSO-E publications.
+
+checks:
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 1. STRUCTURAL — file integrity
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: file_not_empty                           # 1.1
+    description: "S3 object has non-zero Content-Length"
+    tier: 0
+    severity: critical
+    type: s3_size
+    config:
+      min_bytes: 1
+
+  - name: header_matches_schema                    # 1.2
+    description: "CSV header columns match entsoe_fms_schemas.yml"
+    tier: 0
+    severity: critical
+    type: header_match
+
+  - name: column_count_stable                      # 1.3
+    description: "DataFrame column count matches expected schema"
+    tier: 1
+    severity: warning
+    type: sql
+    sql: |
+      SELECT COUNT(*) AS actual_columns
+      FROM (SELECT * FROM {source} LIMIT 0)
+    # expected_column_count injected dynamically at runtime from schema config
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 2. SCHEMA — types and formats
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: csv_types_match_schema                   # 2.1
+    description: "Numeric columns contain no unparseable string values"
+    tier: 1
+    severity: warning
+    type: schema_type_check
+    config:
+      fallback_string_ratio: 0.01
+
+  - name: decimal_separator_consistent             # 2.2
+    description: "No comma-as-decimal-separator in numeric columns"
+    tier: 1
+    severity: warning
+    type: decimal_separator_check
+
+  - name: date_in_expected_range                   # 2.3
+    description: "DateTime values within 1990-2100 range"
+    tier: 1
+    severity: warning
+    type: sql
+    sql: |
+      SELECT
+        COUNT(*)                                                      AS total_rows,
+        SUM(CASE WHEN CAST(DateTime AS TIMESTAMP) IS NULL
+              AND DateTime IS NOT NULL                               THEN 1 ELSE 0 END) AS unparseable,
+        SUM(CASE WHEN CAST(DateTime AS TIMESTAMP)
+                   < CAST('1990-01-01' AS TIMESTAMP)                 THEN 1 ELSE 0 END) AS before_1990,
+        SUM(CASE WHEN CAST(DateTime AS TIMESTAMP)
+                   > CAST('2100-01-01' AS TIMESTAMP)                 THEN 1 ELSE 0 END) AS after_2100
+      FROM {source}
+    expect:
+      unparseable: 0
+      before_1990: 0
+      after_2100: 0
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 3. COMPLETENESS — missing data
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: required_columns_not_null                # 3.1
+    description: "Columns marked 'required' in schema have no nulls"
+    tier: 1
+    severity: warning
+    type: null_columns
+    # Columns resolved from entsoe_fms_schemas.yml: where required=True
+
+  - name: key_columns_not_null                     # 3.2
+    description: "Business key columns have zero nulls (MERGE would fail)"
+    tier: 1
+    severity: critical
+    type: null_columns
+    fail_on_null: true
+
+  - name: null_ratio_within_threshold              # 3.3
+    description: "No key column exceeds 5% null rate"
+    tier: 1
+    severity: warning
+    type: sql
+    sql: |
+      SELECT
+        (SUM(CASE WHEN {key_0} IS NULL THEN 1.0 ELSE 0.0 END) / COUNT(*)) AS null_ratio
+      FROM {source}
+    expect:
+      null_ratio: "<= 0.05"
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 4. UNIQUENESS — duplicates
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: unique_business_keys                     # 4.1 — RCA-001
+    description: "No duplicate rows by composite business key"
+    tier: 1
+    severity: warning
+    type: groupby_duplicate_check
+    # WARNING (not critical): duplicates are auto-fixed by deduplication
+    # in merge_landing_to_staging Phase 2. We log them, then drop them.
+
+  - name: no_fully_duplicate_rows                  # 4.2
+    description: "No row appears twice identically in the source file"
+    tier: 1
+    severity: warning
+    type: duplicate_row_check
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 5. VOLUME — row count checks
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: row_count_not_zero                       # 5.1
+    description: "DataFrame is not empty after CSV load"
+    tier: 1
+    severity: critical
+    type: sql
+    sql: |
+      SELECT COUNT(*) AS total_rows FROM {source}
+    expect:
+      total_rows: "> 0"
+
+  - name: volume_anomaly                           # 5.2
+    description: "Row count within 50% of 30-day historical average"
+    tier: 2
+    severity: warning
+    type: db_comparison
+    config:
+      query: |
+        SELECT AVG(row_count) AS avg_rows
+        FROM fms_metadata.ingestion_history
+        WHERE table_name = '{table_name}'
+          AND ingested_at > NOW() - INTERVAL '30 days'
+      deviation_threshold: 0.5
+
+  - name: empty_increment                          # 5.3
+    description: "Delta load produced zero new rows — normal or failure?"
+    tier: 2
+    severity: info
+    type: db_comparison
+    config:
+      query: |
+        SELECT COUNT(*) AS previous_rows
+        FROM fms_metadata.ingestion_history
+        WHERE table_name = '{table_name}'
+          AND status = 'SUCCESS'
+        ORDER BY ingested_at DESC
+        LIMIT 1
+
+  # ═══════════════════════════════════════════════════════════════════════
+  # 6. CONSISTENCY — cross-field validation
+  # ═══════════════════════════════════════════════════════════════════════
+
+  - name: filename_matches_content_date            # 6.1
+    description: "Date extracted from filename matches DateTime column"
+    tier: 0
+    severity: warning
+    type: filename_date_match
+
+  - name: single_publication_per_file              # 6.2
+    description: "All rows in a file belong to one publication"
+    tier: 1
+    severity: warning
+    type: sql
+    sql: |
+      SELECT COUNT(DISTINCT MapCode) AS distinct_publications
+      FROM {source}
+    expect:
+      distinct_publications: 1

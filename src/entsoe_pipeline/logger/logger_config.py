@@ -14,53 +14,98 @@
 
 """ENTSO-E Data Pipeline Logging Configuration Module.
 
-Provides centralized, package-scoped logging configurations ensuring structured
-and machine-readable outputs without polluting the global root logger namespace.
+Provides centralized, package-scoped logging with structured JSON output.
+
+Two destinations:
+- **stdout** — human-readable text (captured by Airflow → visible in UI)
+- **JSONL file** — ``.data/logs/dag_id={dag}/run_id={run}/task_id={task}.jsonl``
+  for Promtail → Loki → Grafana
+
+When running inside Airflow, ``AIRFLOW_CTX_*`` env vars are read automatically
+to build the hierarchical path and enrich log lines with run context.
+No DAG changes needed — Airflow sets these env vars for every task by default.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 import sys
 
-from entsoe_pipeline.logger.core.json_formatter import JsonFormatter
+from datetime import datetime
+from pathlib import Path
 
-# =============================================================================
-# PUBLIC INTERFACES (Logger Instantiation & Configuration)
-# =============================================================================
+from entsoe_pipeline.config.paths import LOGS_DIR
+from entsoe_pipeline.logger.core.json_formatter import JsonFormatter
 
 
 def setup_logging(
     level: int = logging.INFO,
     use_json: bool = False,
+    job_name: str | None = None,
 ) -> None:
-    """Configures the package-level logger named 'entsoe_pipeline'.
-
-    Attaches a standard stdout stream handler and sets either a structured
-    human-readable text formatter or a machine-readable JSON formatter. Disables
-    log propagation upward to avoid duplication and third-party library clutter.
+    """Configure the ``entsoe_pipeline`` logger.
 
     Args:
-        level: The logging severity threshold (e.g., logging.INFO).
-        use_json: If True, uses the JsonFormatter; otherwise uses a clean text format.
+        level: Logging threshold (``logging.INFO`` etc.).
+        use_json: Use ``JsonFormatter`` for stdout too.
+        job_name: Fallback for log file name outside Airflow.
     """
     logger = logging.getLogger("entsoe_pipeline")
     logger.setLevel(level)
 
-    # Prevent adding handlers multiple times upon repeated initialization calls
+    if job_name is None:
+        job_name = Path(sys.argv[0]).stem
+
     if not logger.handlers:
+        # ── stdout (Airflow captures this → visible in UI) ────────────
         handler = logging.StreamHandler(sys.stdout)
-
-        if use_json:
-            formatter = JsonFormatter()
-        else:
-            formatter = logging.Formatter(
-                fmt="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+        handler.setFormatter(
+            JsonFormatter()
+            if use_json
+            else logging.Formatter(
+                "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
             )
-
-        handler.setFormatter(formatter)
+        )
         logger.addHandler(handler)
 
-        # Crucial: Stop logs from bubbling up to the Root Logger.
-        # This isolates our pipeline logging from verbose third-party dependencies.
+        # ── JSONL file for Promtail → Loki → Grafana ─────────────────
+        _add_jsonl_handler(logger, level, job_name)
+
+        # Don't propagate to root — stdout is already in Airflow UI.
         logger.propagate = False
+
+
+def _add_jsonl_handler(logger: logging.Logger, level: int, job_name: str) -> None:
+    """Create JSONL file handler with Airflow-aware path.
+
+    Path when running in Airflow:
+        ``.data/logs/dag_id={dag}/run_id={run}/task_id={task}.jsonl``
+
+    Path outside Airflow (fallback):
+        ``.data/logs/standalone/{job_name}-{timestamp}.jsonl``
+    """
+    dag_id = os.environ.get("AIRFLOW_CTX_DAG_ID", "")
+    run_id = os.environ.get("AIRFLOW_CTX_DAG_RUN_ID", "")
+    task_id = os.environ.get("AIRFLOW_CTX_TASK_ID", "")
+
+    try:
+        LOGS_DIR.mkdir(parents=True, exist_ok=True)
+
+        if dag_id and run_id and task_id:
+            # Airflow run — hierarchical path matching Airflow's own log structure
+            run_dir = LOGS_DIR / f"dag_id={dag_id}" / f"run_id={run_id}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            log_path = run_dir / f"task_id={task_id}.jsonl"
+        else:
+            # Standalone run — flat fallback
+            standalone = LOGS_DIR / "standalone"
+            standalone.mkdir(parents=True, exist_ok=True)
+            log_path = standalone / f"{job_name}-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+
+        fh = logging.FileHandler(str(log_path))
+        fh.setFormatter(JsonFormatter())
+        fh.setLevel(level)
+        logger.addHandler(fh)
+    except (PermissionError, OSError) as exc:
+        logger.warning("Cannot write log file: %s. Logging to stdout only.", exc)

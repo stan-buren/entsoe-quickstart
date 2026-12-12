@@ -35,7 +35,6 @@ import entsoe_pipeline.config.paths as _paths
 from entsoe_pipeline.config.config_loader import (
     BucketsConfig,
     ClassifierConfig,
-    CustomConfig,
     EntsoeEnvConfig,
     EntsoeFmsSchemasConfig,
     FmsColumnSchema,
@@ -54,7 +53,6 @@ from entsoe_pipeline.config.config_loader import (
     get_classifier_config,
     get_config,
     get_crawler_config,
-    get_custom_config,
     get_db_schema_config,
     get_env_config,
     get_fms_extensions,
@@ -73,6 +71,11 @@ from entsoe_pipeline.config.config_loader import (
     get_volumes_config,
 )
 from entsoe_pipeline.config.env_resolver import resolve_active_environment
+from entsoe_pipeline.data_qa import (
+    DQReport,
+    DQRunner,
+    merge_landing_to_staging,
+)
 from entsoe_pipeline.lakehouse import (
     IngestibleFile,
     IngestionAttemptLog,
@@ -108,7 +111,8 @@ __all__ = [
     "BucketsConfig",
     "ClassifierConfig",
     "ConfigurableEntsoeFileClient",
-    "CustomConfig",
+    "DQReport",
+    "DQRunner",
     "EntsoeApiError",
     "EntsoeConfigurationError",
     "EntsoeConnectionError",
@@ -139,7 +143,6 @@ __all__ = [
     "get_classifier_config",
     "get_config",
     "get_crawler_config",
-    "get_custom_config",
     "get_db_schema_config",
     "get_env_config",
     "get_fms_extensions",
@@ -157,6 +160,7 @@ __all__ = [
     "get_spark_config",
     "get_urls_config",
     "get_volumes_config",
+    "merge_landing_to_staging",
     "resolve_active_environment",
     "save_json_with_observability",
     "save_yaml_with_observability",

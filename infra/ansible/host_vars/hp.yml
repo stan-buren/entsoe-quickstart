@@ -2,5 +2,6 @@
 # Real IP in host_vars/hp.local.yml (gitignored).
 # Copy hp.local.yml.example → hp.local.yml and fill in yours.
 
+# Worker limits: 3 executors × 2 cores × 2 GB = 6 cores, 6 GB + 1 GB overhead
 spark_worker_cores: 6
-spark_worker_memory_mb: 10240
+spark_worker_memory: "7g"

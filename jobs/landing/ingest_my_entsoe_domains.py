@@ -77,10 +77,6 @@ def main() -> None:
 
             logger.info("Finished sync for %s. Metrics: %s", env, metrics)
 
-        print(
-            f'::{{"outputs": {{"processed": {total_processed}, '
-            f'"downloaded": {total_downloaded}, "skipped": {total_skipped}}}}}::'
-        )
         logger.info("=== INGESTION JOB COMPLETED SUCCESSFULLY ===")
     except Exception as e:
         logger.exception("Ingestion job failed with a fatal error: %s", e)

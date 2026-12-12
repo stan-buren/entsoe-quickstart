@@ -1,2 +1,6 @@
-null
-...
+# Dell worker — safe to commit.
+# Real IP in host_vars/dell.local.yml (gitignored).
+
+# Worker limits: 2 executors × 2 cores × 2 GB = 4 cores, 4 GB + 1 GB overhead
+spark_worker_cores: 4
+spark_worker_memory: "5g"

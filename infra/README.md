@@ -74,3 +74,18 @@ ansible-playbook -i infra/ansible/inventory.yml infra/ansible/playbook.yml
 ## Network
 
 See [network/topology.md](network/topology.md) for pipeline ports and VPN routing.
+
+## Spark Worker Diagnostics
+
+If staging jobs hang at "Reading CSV path(s) into Spark DataFrame":
+
+1. Check both workers are ALIVE: `curl http://192.168.0.131:8080/json/ | python3 -c "import sys,json;[print(w['host'],w['state']) for w in json.load(sys.stdin)['workers']]"`
+2. Check `spark-defaults.conf` exists on EVERY worker:
+   ```bash
+   cat /opt/spark/conf/spark-defaults.conf  # HP
+   ssh dell cat /opt/spark/conf/spark-defaults.conf  # Dell
+   ```
+   Must contain `spark.hadoop.fs.s3a.*` (S3 endpoint + credentials) and `spark.sql.extensions=IcebergSparkSessionExtensions`.
+3. If missing: copy from HP or redeploy via `ansible-playbook -i infra/ansible/inventory.local.yml infra/ansible/spark.yml --tags start`
+
+Worker configuration goes in `spark-defaults.conf`, NOT in systemd command-line `--conf` flags. `start-worker.sh` does not accept `--conf`.

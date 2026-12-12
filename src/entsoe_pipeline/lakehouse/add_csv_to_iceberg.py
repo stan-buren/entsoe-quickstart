@@ -24,10 +24,10 @@ from entsoe_pipeline.config.config_loader import (
     get_fms_schemas_config,
     get_lakehouse_parquet_codec_config,
 )
+from entsoe_pipeline.data_qa import merge_landing_to_staging
 from entsoe_pipeline.lakehouse.core.get_domain_business_keys import (
     get_domain_business_keys,
 )
-from entsoe_pipeline.lakehouse.core.merge_to_iseberg import merge_dataframe_into_table
 from entsoe_pipeline.lakehouse.iceberg_tables import ensure_iceberg_table_exists
 
 logger = logging.getLogger("entsoe_pipeline.lakehouse.add_csv_to_iceberg")
@@ -96,11 +96,16 @@ def add_csv_to_iceberg_table(
         df_optimized.write.format("iceberg").mode("append").save(table_name)
         logger.info("Successfully appended data to Iceberg table '%s'.", table_name)
     else:
-        merge_dataframe_into_table(
+        report = merge_landing_to_staging(
             spark=spark,
             df=df_optimized,
             table_name=table_name,
             keys=keys,
         )
+        if report.has_criticals:
+            raise RuntimeError(
+                f"Data Quality Gate blocked MERGE for '{table_name}':\n"
+                + report.format_report()
+            )
 
     return table_name

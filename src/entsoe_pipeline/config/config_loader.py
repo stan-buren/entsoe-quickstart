@@ -29,7 +29,6 @@ import yaml
 from entsoe_pipeline.config.core import (
     BucketsConfig,
     ClassifierConfig,
-    CustomConfig,
     EntsoeEnvConfig,
     EntsoeFmsSchemasConfig,
     FmsColumnSchema,  # noqa: F401 — re-exported via __init__.py
@@ -252,15 +251,6 @@ def get_paths_config() -> dict[str, str]:
         dict[str, str]: Mapped relative path configurations from paths.yml.
     """
     return load_paths_config(PROJECT_ROOT)
-
-
-def get_custom_config() -> CustomConfig:
-    """Loads and returns the cached CustomConfig singleton.
-
-    Returns:
-        CustomConfig: The active custom active mode configuration.
-    """
-    return get_config().custom
 
 
 def get_lakehouse_config() -> LakehouseConfig:

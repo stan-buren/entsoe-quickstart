@@ -1,15 +1,16 @@
 spark:
   mode: connect
-  connect_server: sc://asus:15002
+  connect_server: sc://hp:15002
 
 metadata:
   mode:
     description: |
       Specifies how PySpark sessions connect to the execution backend.
       ``connect`` — thin gRPC client (~50 MB) targeting the Spark Connect
-      Server on the ASUS compute node. The Connect Server bridges gRPC to
-      the existing Spark standalone cluster (Master :7077, Workers on HP
-      and Dell) and inherits all Iceberg/S3A configs from the cluster.
+      Server running as a pod in the k3s cluster on the HP compute node.
+      The Connect Server uses the Kubernetes API as its Spark master and
+      launches executors on demand as pods on HP (Dell is excluded by
+      design). All Iceberg/S3A/Comet configs live in the spark-comet image.
     examples:
       - "connect"
     default: "connect"

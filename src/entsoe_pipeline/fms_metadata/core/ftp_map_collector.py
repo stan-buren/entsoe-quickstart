@@ -116,6 +116,8 @@ def ingest_overview_metadata() -> None:
     logger.info("Writing structured metadata to: %s", OVERVIEW_YML)
     save_yaml_catalog(OVERVIEW_YML, overview_data)
 
+    logger.info("Overview catalog updated successfully.")
+
     # --- Metadata Drift Detection ---
     logger.info("Performing metadata drift detection check...")
     config = get_classifier_config()
@@ -165,8 +167,6 @@ def ingest_overview_metadata() -> None:
 
     # Save drift detection outputs using paths SSOT
     from entsoe_pipeline.config.paths import ACTIVE_FMS_METADATA_DIR
-
-    ACTIVE_FMS_METADATA_DIR.mkdir(parents=True, exist_ok=True)
 
     undocumented_file = ACTIVE_FMS_METADATA_DIR / "undocumented_folders.yml"
     unseen_file = ACTIVE_FMS_METADATA_DIR / "unseen_publications.yml"

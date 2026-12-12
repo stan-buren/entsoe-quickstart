@@ -34,6 +34,9 @@ class HostsConfig:
     seaweedfs: str
     iceberg_catalog: str
     database: str
+    hp: str
+    asus: str
+    dell: str
 
     @classmethod
     def _from_yaml(cls) -> HostsConfig:
@@ -59,4 +62,7 @@ class HostsConfig:
             seaweedfs=str(hosts_data.get("seaweedfs", "localhost")),
             iceberg_catalog=str(hosts_data.get("iceberg_catalog", "localhost")),
             database=str(hosts_data.get("database", "localhost")),
+            hp=str(hosts_data.get("hp", "localhost")),
+            asus=str(hosts_data.get("asus", "localhost")),
+            dell=str(hosts_data.get("dell", "localhost")),
         )

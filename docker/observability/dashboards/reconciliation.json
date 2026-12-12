@@ -1,0 +1,114 @@
+{
+  "title": "Reconciliation",
+  "uid": "entsoe-reconciliation",
+  "tags": [
+    "entsoe",
+    "loki",
+    "data-quality"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Match % (Ingestion Log vs Iceberg)",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({phase=\"merge\"} [1h]))",
+          "legendFormat": "Match % (Ingestion Log vs Iceberg)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Files in Ingestion Log vs Iceberg",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({phase=\"crawl\"} [1h]))",
+          "legendFormat": "Files in Ingestion Log vs Iceberg"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({phase=\"crawl\"} [1h]))",
+          "legendFormat": "Files in Ingestion Log vs Iceberg"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineInterpolation": "stepBefore"
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Discrepancies",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=\"entsoe_pipeline\", phase=\"reconciliation\"} | json | match_pct < 99 | line_format \"Run {{.run_id}}: {{.total_from_ingestion_log}} vs {{.total_in_iceberg}}\""
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "version": 1,
+  "overwrite": true
+}

@@ -43,7 +43,11 @@ class RunsTrackerCore:
         """
         self.job_name = job_name
         self.environment = environment
-        self.run_id = os.environ.get("KESTRA_EXECUTION_ID") or str(uuid.uuid4())
+        self.run_id = (
+            os.environ.get("AIRFLOW_CTX_DAG_RUN_ID")
+            or os.environ.get("KESTRA_EXECUTION_ID")
+            or str(uuid.uuid4())
+        )
         self.processed = 0
         self.downloaded = 0
         self.skipped = 0

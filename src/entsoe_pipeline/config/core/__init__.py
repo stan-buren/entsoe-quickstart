@@ -39,12 +39,10 @@ from entsoe_pipeline.config.core.spark import SparkConfig
 from entsoe_pipeline.config.core.switch import switch_environment
 from entsoe_pipeline.config.core.urls import UrlsConfig
 from entsoe_pipeline.config.core.volumes import VolumesConfig
-from entsoe_pipeline.logger.core.warning import CustomConfig
 
 __all__ = [
     "BucketsConfig",
     "ClassifierConfig",
-    "CustomConfig",
     "EntsoeEnvConfig",
     "EntsoeFmsSchemasConfig",
     "FmsColumnSchema",

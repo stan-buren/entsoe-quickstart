@@ -80,7 +80,10 @@ def main() -> None:
 
             envs_to_prepare = []
             for env_name in environments:
-                from entsoe_pipeline.io.core.config_parser import extract_active_folders, extract_legacy_folders
+                from entsoe_pipeline.io.core.config_parser import (
+                    extract_active_folders,
+                    extract_legacy_folders,
+                )
 
                 if extract_active_folders(env_name, domains_data):
                     envs_to_prepare.append(env_name)
@@ -107,8 +110,6 @@ def main() -> None:
             )
 
             for env in envs_to_prepare:
-                from entsoe_pipeline.io.core.config_parser import extract_legacy_folders
-
                 logger.info("=== Preparing metadata for environment: %s ===", env)
                 env_key = next(
                     (k for k in environments if k.upper() == env.upper()), None

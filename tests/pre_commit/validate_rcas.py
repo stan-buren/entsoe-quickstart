@@ -179,9 +179,7 @@ def main() -> None:
         # A. Filename: RCA-XXX-title-slug.md
         m = re_filename.match(filename)
         if not m:
-            issues.append(
-                f"Bad filename format: {filename} (expected RCA-XXX-slug.md)"
-            )
+            issues.append(f"Bad filename format: {filename} (expected RCA-XXX-slug.md)")
             ok = False
             continue
 
@@ -201,9 +199,7 @@ def main() -> None:
             first_line = lines[0].strip()
             m2 = re_title.match(first_line)
             if not m2:
-                issues.append(
-                    f"No RCA ID in title of {filename}: '{first_line}'"
-                )
+                issues.append(f"No RCA ID in title of {filename}: '{first_line}'")
                 ok = False
                 continue
 
@@ -264,8 +260,7 @@ def main() -> None:
                     ok = False
             else:
                 issues.append(
-                    f"Missing status in {filename} "
-                    "(expected: '**Status:** [value]')"
+                    f"Missing status in {filename} (expected: '**Status:** [value]')"
                 )
                 ok = False
 

@@ -153,7 +153,24 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Crawl one dirty FMS leaf folder.")
     p.add_argument("--env", required=True, choices=["IOP", "PROD"])
     p.add_argument("--domain", required=True, help="Domain name (e.g. Load, Market).")
+    p.add_argument(
+        "--parent", help="Parent folder of a single --leaf (single-leaf mode)."
+    )
+    p.add_argument(
+        "--leaf", help="Crawl only this leaf path instead of a whole domain."
+    )
     args = p.parse_args()
+
+    if args.leaf:
+        if not args.parent:
+            p.error("--leaf requires --parent")
+        ok = crawl_one_leaf(
+            env=args.env,
+            parent_folder=args.parent,
+            leaf_path=args.leaf,
+            domain=args.domain,
+        )
+        raise SystemExit(0 if ok else 1)
 
     source = DIRTY_FOLDERS_DIR / f"{args.env.lower()}.json"
     if not source.exists():

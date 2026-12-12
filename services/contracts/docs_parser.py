@@ -1,3 +1,17 @@
+# Copyright 2026 Stanislav Burundukov
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Parse ADR, Postmortem, and RCA documents into structured data for the docs browser."""
 
 from __future__ import annotations
@@ -13,9 +27,9 @@ import markdown
 DOCS_ROOT = Path(os.environ.get("DOCS_DIR", Path(__file__).resolve().parent / "docs"))
 
 DOC_TYPES = {
-    "adr":        {"dir": "adr",        "prefix": "ADR-", "label": "ADR"},
-    "postmortem": {"dir": "postmortem", "prefix": "PM-",  "label": "Postmortem"},
-    "rca":        {"dir": "rca",        "prefix": "RCA-", "label": "RCA"},
+    "adr": {"dir": "adr", "prefix": "ADR-", "label": "ADR"},
+    "postmortem": {"dir": "postmortem", "prefix": "PM-", "label": "Postmortem"},
+    "rca": {"dir": "rca", "prefix": "RCA-", "label": "RCA"},
 }
 
 _METADATA_RE = re.compile(r"^\*\*(.+?)\*\*\s*(.*)")
@@ -50,7 +64,7 @@ def _parse_metadata(lines: list[str]) -> tuple[dict[str, str], int]:
         if in_meta:
             m = _METADATA_RE.match(stripped)
             if m:
-                key = m.group(1).strip().rstrip(':').lower()
+                key = m.group(1).strip().rstrip(":").lower()
                 val = m.group(2).strip()
                 if val:
                     meta[key] = val
@@ -80,7 +94,9 @@ def _extract_date(meta: dict[str, str]) -> str:
     return ""
 
 
-def _parse_one(filepath: Path, doc_type: str, cfg: dict[str, str]) -> dict[str, Any] | None:
+def _parse_one(
+    filepath: Path, doc_type: str, cfg: dict[str, str]
+) -> dict[str, Any] | None:
     """Parse a single document file. Returns None if unparseable."""
     try:
         text = filepath.read_text(encoding="utf-8")
@@ -109,7 +125,9 @@ def _parse_one(filepath: Path, doc_type: str, cfg: dict[str, str]) -> dict[str, 
 
     # Convert markdown body to HTML, handling mermaid blocks
     md_body = "\n".join(body_lines)
-    html = markdown.markdown(md_body, extensions=["tables", "fenced_code", "codehilite"])
+    html = markdown.markdown(
+        md_body, extensions=["tables", "fenced_code", "codehilite"]
+    )
     # Convert mermaid code blocks to Mermaid-compatible divs
     html = re.sub(
         r"<pre><code class=\"language-mermaid\">(.*?)</code></pre>",

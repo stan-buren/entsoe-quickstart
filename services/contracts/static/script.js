@@ -3,7 +3,8 @@ function showTab(tab) {
   var contents = document.querySelectorAll('.tab-content');
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
   for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
-  var idx = tab === 'contracts' ? 0 : tab === 'iceberg' ? 1 : tab === 'schema' ? 2 : 3;
+  var tabMap = {contracts: 0, iceberg: 1, schema: 2, docs: 3, dq: 4};
+  var idx = tabMap[tab] !== undefined ? tabMap[tab] : 0;
   tabs[idx].classList.add('active');
   document.getElementById('tab-' + tab).classList.add('active');
 }
@@ -127,4 +128,14 @@ function filterDocs() {
 
   var cnt = document.getElementById('docs-filter-count');
   if (cnt) cnt.textContent = s ? shown : cards.length;
+}
+
+// ── Data Quality tab ─────────────────────────────────────────────────────
+
+function toggleDqCard(header) {
+  var body = header.nextElementSibling;
+  if (!body || !body.classList.contains('dq-card-body')) return;
+  var isOpen = body.style.display === 'block';
+  body.style.display = isOpen ? 'none' : 'block';
+  header.classList.toggle('dq-open', !isOpen);
 }

@@ -45,3 +45,6 @@ infra/ansible/inventory.local.yml
 
 # Generated observability targets
 docker/observability/targets/
+
+# local backup copies
+*.bak-*

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-connect
+  namespace: spark
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: spark-connect}
+  template:
+    metadata:
+      labels: {app: spark-connect}
+    spec:
+      serviceAccountName: spark-connect
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/hostname: hp-25-498
+      containers:
+        - name: connect
+          image: 192.168.0.93:5000/spark-comet:4.1.3-1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["/opt/spark/bin/spark-submit"]
+          args:
+            - "--class"
+            - "org.apache.spark.sql.connect.service.SparkConnectServer"
+            - "--master"
+            - "k8s://https://192.168.0.131:6443"
+            - "--name"
+            - "spark-connect"
+            - "--conf"
+            - "spark.kubernetes.namespace=spark"
+            - "--conf"
+            - "spark.kubernetes.authenticate.driver.serviceAccountName=spark-connect"
+            - "--conf"
+            - "spark.kubernetes.container.image=192.168.0.93:5000/spark-comet:4.1.3-1.0.0"
+            - "--conf"
+            - "spark.kubernetes.executor.node.selector.spark-role=executor"
+            - "--conf"
+            - "spark.connect.grpc.binding.port=15002"
+            - "--conf"
+            - "spark.driver.host=192.168.0.93"
+            - "--conf"
+            - "spark.driver.bindAddress=0.0.0.0"
+            - "--conf"
+            - "spark.dynamicAllocation.enabled=true"
+            - "--conf"
+            - "spark.dynamicAllocation.minExecutors=0"
+            - "--conf"
+            - "spark.dynamicAllocation.maxExecutors=2"
+            - "--conf"
+            - "spark.dynamicAllocation.shuffleTracking.enabled=true"
+            - "--conf"
+            - "spark.hadoop.fs.s3a.access.key=$(S3A_ACCESS_KEY)"
+            - "--conf"
+            - "spark.hadoop.fs.s3a.secret.key=$(S3A_SECRET_KEY)"
+          env:
+            - name: S3A_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: spark-s3a, key: access-key}}
+            - name: S3A_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: spark-s3a, key: secret-key}}
+          ports:
+            - {containerPort: 15002, name: grpc}
+          resources:
+            requests: {cpu: "500m", memory: "2Gi"}
+            limits: {memory: "5Gi"}

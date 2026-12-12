@@ -119,7 +119,12 @@ def find_dirty_folders(
     for parent_folder, leaf_paths in sorted(dirty.items()):
         for leaf_path in leaf_paths:
             entries.append(
-                {"env": env, "parent_folder": parent_folder, "leaf_path": leaf_path}
+                {
+                    "env": env,
+                    "parent_folder": parent_folder,
+                    "leaf_path": leaf_path,
+                    "domain": folder_to_domain.get(parent_folder, "Legacy"),
+                }
             )
 
     logger.info("Dirty: %d parent folders → %d leaf paths.", len(dirty), len(entries))

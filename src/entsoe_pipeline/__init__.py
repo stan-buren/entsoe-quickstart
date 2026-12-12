@@ -71,6 +71,11 @@ from entsoe_pipeline.config.config_loader import (
     get_volumes_config,
 )
 from entsoe_pipeline.config.env_resolver import resolve_active_environment
+from entsoe_pipeline.data_qa import (
+    DQReport,
+    DQRunner,
+    merge_landing_to_staging,
+)
 from entsoe_pipeline.lakehouse import (
     IngestibleFile,
     IngestionAttemptLog,
@@ -106,6 +111,8 @@ __all__ = [
     "BucketsConfig",
     "ClassifierConfig",
     "ConfigurableEntsoeFileClient",
+    "DQReport",
+    "DQRunner",
     "EntsoeApiError",
     "EntsoeConfigurationError",
     "EntsoeConnectionError",
@@ -153,6 +160,7 @@ __all__ = [
     "get_spark_config",
     "get_urls_config",
     "get_volumes_config",
+    "merge_landing_to_staging",
     "resolve_active_environment",
     "save_json_with_observability",
     "save_yaml_with_observability",

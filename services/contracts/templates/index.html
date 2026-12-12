@@ -17,6 +17,7 @@
   <button class="tab" onclick="showTab('iceberg')">Iceberg Schema</button>
   <button class="tab" onclick="showTab('schema')">DB Schema</button>
   <button class="tab" onclick="showTab('docs')">Docs</button>
+  <button class="tab" onclick="showTab('dq')">Data Quality</button>
 </div>
 
 <!-- ═══════════════ TAB: Data Contracts ═══════════════ -->
@@ -143,6 +144,93 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% endfor %}
+</div>
+
+<!-- ═══════════════ TAB: Docs ═══════════════ -->
+
+<!-- ═══════════════ TAB: Data Quality ═══════════════ -->
+<div id="tab-dq" class="tab-content">
+  <div class="dq-intro">
+    <h2>Landing → Staging Data Quality Gateway</h2>
+    <p>
+      Every CSV file passes through a three-tier validation pipeline before
+      reaching the Iceberg staging layer. Checks are declarative, domain-agnostic,
+      and executed by a single <code>DQRunner</code> against the active Spark DataFrame.
+    </p>
+    <div class="dq-legend">
+      <span class="dq-legend-item"><span class="sev-critical">CRITICAL</span> — block ingestion</span>
+      <span class="dq-legend-item"><span class="sev-warning">WARNING</span> — log &amp; continue</span>
+      <span class="dq-legend-item"><span class="sev-info">INFO</span> — observe</span>
+    </div>
+  </div>
+
+  {% for cat_title, cat_checks in dq_checks %}
+  <div class="dq-category">
+    <h3 class="dq-cat-title">{{ cat_title }} <span class="dq-cat-count">{{ cat_checks|length }} checks</span></h3>
+    {% for check in cat_checks %}
+    <div class="dq-card">
+      <div class="dq-card-header" onclick="toggleDqCard(this)">
+        <div class="dq-card-left">
+          <span class="dq-card-name">{{ check.description }}</span>
+        </div>
+        <div class="dq-card-right">
+          <span class="dq-badge tier-{{ check.tier }}">Tier {{ check.tier }}: {{ check.tier_label }}</span>
+          <span class="dq-badge sev-{{ check.severity }}">{{ check.severity }}</span>
+          <span class="dq-badge dq-type">{{ check.type }}</span>
+        </div>
+      </div>
+      <div class="dq-card-body" style="display:none">
+        <div class="dq-detail-grid">
+          <div class="dq-detail">
+            <strong>Check ID</strong>
+            <code>{{ check.name }}</code>
+          </div>
+          <div class="dq-detail">
+            <strong>Tier</strong>
+            <span>{{ check.tier }} — {{ check.tier_label }}</span>
+          </div>
+          <div class="dq-detail">
+            <strong>Severity</strong>
+            <span class="dq-badge sev-{{ check.severity }}">{{ check.severity }}</span>
+          </div>
+          <div class="dq-detail">
+            <strong>Handler Type</strong>
+            <code>{{ check.type }}</code>
+          </div>
+        </div>
+        {% if check.sql %}
+        <div class="dq-sql-block">
+          <strong>SQL</strong>
+          <pre><code>{{ check.sql }}</code></pre>
+        </div>
+        {% endif %}
+        {% if check.expect %}
+        <div class="dq-expect-block">
+          <strong>Expect</strong>
+          <table class="dq-expect-table">
+            {% for key, val in check.expect.items() %}
+            <tr><td><code>{{ key }}</code></td><td><code>{{ val }}</code></td></tr>
+            {% endfor %}
+          </table>
+        </div>
+        {% endif %}
+        {% if check.config %}
+        <div class="dq-config-block">
+          <strong>Config</strong>
+          <table class="dq-expect-table">
+            {% for key, val in check.config.items() %}
+            {% if val is not mapping and 'query' not in key %}
+            <tr><td><code>{{ key }}</code></td><td><code>{{ val }}</code></td></tr>
+            {% endif %}
+            {% endfor %}
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
   {% endfor %}
 </div>
 

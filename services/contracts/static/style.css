@@ -153,3 +153,62 @@ code { font-size: 12px; color: var(--text); }
 .doc-body hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 .doc-body input[type="checkbox"] { margin-right: 6px; }
 .doc-body strong { color: var(--text); }
+
+/* ── Data Quality tab ─────────────────────────────────────────────────── */
+.dq-intro { margin-bottom: 24px; }
+.dq-intro h2 { color: var(--green); font-size: 18px; margin-bottom: 4px; }
+.dq-intro p { color: var(--text2); font-size: 13px; max-width: 800px; }
+.dq-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--text2); flex-wrap: wrap; }
+
+.dq-category { margin-bottom: 24px; }
+.dq-cat-title {
+  color: var(--green); font-size: 15px; padding: 8px 0;
+  border-bottom: 1px solid var(--border); margin-bottom: 8px;
+}
+.dq-cat-count { font-size: 12px; color: var(--text2); font-weight: normal; }
+
+.dq-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 6px; margin-bottom: 3px; overflow: hidden;
+}
+.dq-card-header {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  cursor: pointer; font-size: 13px; user-select: none;
+  justify-content: space-between; flex-wrap: wrap;
+}
+.dq-card-header:hover { background: rgba(255,255,255,0.03); }
+.dq-card-header.dq-open { border-bottom: 1px solid var(--border); }
+
+.dq-card-left { flex: 1; min-width: 200px; }
+.dq-card-name { font-weight: 600; }
+.dq-card-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.dq-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 9px; font-weight: 600;
+  white-space: nowrap;
+}
+.dq-badge.tier-0 { background: #1a2a3a; color: var(--blue); }
+.dq-badge.tier-1 { background: #1a3a1a; color: var(--green); }
+.dq-badge.tier-2 { background: #2a1a3a; color: #bc8cff; }
+.dq-badge.dq-type { background: rgba(255,255,255,0.06); color: var(--text2); }
+
+.dq-card-body { padding: 14px 18px; font-size: 13px; }
+.dq-detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.dq-detail strong { display: block; font-size: 11px; color: var(--text2); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+.dq-detail code { font-size: 12px; }
+
+.dq-sql-block, .dq-expect-block, .dq-config-block { margin-top: 10px; }
+.dq-sql-block strong, .dq-expect-block strong, .dq-config-block strong {
+  display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.dq-sql-block pre {
+  background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: 4px;
+  overflow-x: auto; font-size: 12px;
+}
+.dq-sql-block pre code { background: none; padding: 0; font-size: 12px; }
+
+.dq-expect-table { border-collapse: collapse; font-size: 12px; }
+.dq-expect-table td { border: 1px solid var(--border); padding: 4px 10px; }
+.dq-expect-table td:first-child { background: rgba(0,0,0,0.2); font-family: monospace; color: var(--blue); }
+.dq-expect-table td:last-child { font-family: monospace; }

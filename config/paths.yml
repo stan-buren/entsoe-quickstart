@@ -97,6 +97,11 @@ RCA_DIR: "docs/rca"
 RCA_TEMPLATE_PATH: "docs/rca/template/RCA_TEMPLATE.md"
 
 # =============================================================================
+# 7A. DATA QUALITY
+# =============================================================================
+DATA_QUALITY_YML: "config/data_quality.yml"
+
+# =============================================================================
 # 8. DELTA ANALYSIS STATE (RUNTIME ARTIFACTS)
 # =============================================================================
 DIRTY_FOLDERS_DIR: ".data/dirty_folders"
